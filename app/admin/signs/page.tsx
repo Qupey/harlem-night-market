@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { events } from "@/lib/events";
 import { getMarquetaLists } from "@/lib/map-notes";
+import { getSignScales } from "@/lib/sign-settings";
 import { paidDates, publicName } from "@/lib/public-vendors";
 import { listApplications } from "@/lib/store";
 import { SignSheet, type SignVendor } from "./SignSheet";
@@ -42,7 +43,7 @@ export default function SignsPage() {
 
 async function SignsData() {
   await connection();
-  const [apps, marqueta] = await Promise.all([listApplications(), getMarquetaLists()]);
+  const [apps, marqueta, scales] = await Promise.all([listApplications(), getMarquetaLists(), getSignScales()]);
   // A sign for every date a vendor has paid for; artists get one for every date they're booked
   // on once accepted, paid or not (artists usually don't pay).
   const vendors: SignVendor[] = apps
@@ -56,6 +57,8 @@ async function SignsData() {
     <SignSheet
       vendors={vendors}
       marqueta={marqueta ?? {}}
+      initialScales={scales ?? {}}
+      canSaveScales={scales !== null}
       dates={ALL_DATES.map((d) => ({ id: d.id, label: d.label, short: d.short }))}
     />
   );

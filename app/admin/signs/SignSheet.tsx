@@ -2,10 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { saveSignScaleAction } from "./actions";
 
 export type SignVendor = { id: string; name: string; dates: string[]; artist: boolean }; // dates that get a sign
 type MarketDate = { id: string; label: string; short: string };
-type Sign = { key: string; name: string; group: "vendors" | "marqueta"; artist?: boolean };
+type Sign = { key: string; name: string; group: "vendors" | "marqueta"; artist?: boolean; scaleKey: string };
+
+const STEP = 0.05;
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 1.5;
 
 const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 const withOrdinal = (s: string) => s.replace(/(\d+)$/, (d) => ordinal(Number(d)));
@@ -17,10 +22,14 @@ export function SignSheet({
   vendors,
   marqueta,
   dates,
+  initialScales,
+  canSaveScales,
 }: {
   vendors: SignVendor[];
   marqueta: Record<string, string[]>;
   dates: MarketDate[];
+  initialScales: Record<string, number>; // per-sign name size adjustments (1 = automatic)
+  canSaveScales: boolean;
 }) {
   const [date, setDate] = useState(dates[0]?.id ?? "");
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -28,6 +37,18 @@ export function SignSheet({
   const [printing, setPrinting] = useState(false);
   // Name sizes worked out on the on-screen previews, reused for the printed copies (same proportions).
   const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [scales, setScales] = useState<Record<string, number>>(initialScales);
+  const [scaleError, setScaleError] = useState("");
+  const scaleOf = (s: Sign) => scales[s.scaleKey] ?? 1;
+  const setScale = (s: Sign, next: number) => {
+    const value = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(next * 100) / 100));
+    setScales((m) => ({ ...m, [s.scaleKey]: value }));
+    if (!canSaveScales) return;
+    saveSignScaleAction(s.scaleKey, value).then(
+      (r) => setScaleError(r.ok ? "" : "Couldn't save the size. It applies until you reload."),
+      () => setScaleError("Couldn't save the size. It applies until you reload."),
+    );
+  };
   // The standard name size: "Coquito Lady" as big as it fits on one line. Every sign uses this size
   // (breaking onto two lines if needed) and only goes smaller when a name can't fit at it.
   const [standard, setStandard] = useState<number | undefined>(undefined);
@@ -46,8 +67,13 @@ export function SignSheet({
   const vendorSigns: Sign[] = vendors
     .filter((v) => v.dates.includes(date))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
-    .map((v) => ({ key: `v:${v.id}`, name: v.name, group: "vendors", artist: v.artist }));
-  const marquetaSigns: Sign[] = (marqueta[date] ?? []).map((name, i) => ({ key: `m:${i}:${name}`, name, group: "marqueta" }));
+    .map((v) => ({ key: `v:${v.id}`, name: v.name, group: "vendors", artist: v.artist, scaleKey: `v:${v.id}` }));
+  const marquetaSigns: Sign[] = (marqueta[date] ?? []).map((name, i) => ({
+    key: `m:${i}:${name}`,
+    name,
+    group: "marqueta",
+    scaleKey: `m:${name.trim().toLowerCase().slice(0, 118)}`,
+  }));
 
   const printable = (s: Sign) =>
     !skipped.has(s.key) &&
@@ -117,7 +143,7 @@ export function SignSheet({
                   <input type="checkbox" checked={!skipped.has(s.key)} onChange={() => toggle(s.key)} className="h-4 w-4 accent-orange" />
                   <span className="truncate font-semibold">{s.name}</span>
                   {s.artist && <span className="shrink-0 rounded-full bg-sky-300/20 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-300">Artist</span>}
-                  {standard !== undefined && sizes[s.key] !== undefined && sizes[s.key] < standard - 0.05 && (
+                  {standard !== undefined && sizes[s.key] !== undefined && sizes[s.key] < standard * scaleOf(s) - 0.05 && (
                     <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase text-gold" title="This name is too long for the standard size, so it's a little smaller.">
                       Smaller text
                     </span>
@@ -127,9 +153,40 @@ export function SignSheet({
                   Print just this
                 </button>
               </div>
+              <div className="mb-2 flex items-center gap-2 text-xs text-muted print:hidden">
+                <span>Name size</span>
+                <button
+                  type="button"
+                  onClick={() => setScale(s, scaleOf(s) - STEP)}
+                  disabled={scaleOf(s) <= MIN_SCALE}
+                  aria-label={`Smaller name for ${s.name}`}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-base font-bold text-cream hover:border-teal disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center font-semibold text-cream">{Math.round(scaleOf(s) * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setScale(s, scaleOf(s) + STEP)}
+                  // Stop when the name already fills the space: bigger would run off the sign.
+                  disabled={
+                    scaleOf(s) >= MAX_SCALE ||
+                    (standard !== undefined && sizes[s.key] !== undefined && sizes[s.key] < standard * scaleOf(s) - 0.05)
+                  }
+                  aria-label={`Larger name for ${s.name}`}
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-base font-bold text-cream hover:border-teal disabled:opacity-40"
+                >
+                  +
+                </button>
+                {scaleOf(s) !== 1 && (
+                  <button type="button" onClick={() => setScale(s, 1)} className="text-teal underline">
+                    Reset
+                  </button>
+                )}
+              </div>
               <div className={skipped.has(s.key) ? "opacity-40" : ""}>
                 {standard !== undefined && (
-                  <SignPage name={s.name} cap={standard} onFit={(n) => setSizes((m) => (m[s.key] === n ? m : { ...m, [s.key]: n }))} />
+                  <SignPage name={s.name} cap={standard * scaleOf(s)} onFit={(n) => setSizes((m) => (m[s.key] === n ? m : { ...m, [s.key]: n }))} />
                 )}
               </div>
             </li>
@@ -184,6 +241,7 @@ export function SignSheet({
           Print all {ticked(vendorSigns) + ticked(marquetaSigns)} signs
         </button>
       </div>
+      {scaleError && <p className="mt-2 text-sm text-danger print:hidden">{scaleError}</p>}
       <p className="mt-2 text-xs text-muted print:hidden">
         In the print window, choose Landscape and &ldquo;Save as PDF&rdquo; (or your printer). Turn off headers and footers, and set
         margins to None if they show.
