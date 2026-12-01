@@ -54,6 +54,9 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
           <a href="/admin/maps" className="btn-secondary">
             Maps
           </a>
+          <a href="/admin/signs" className="btn-secondary">
+            Signs
+          </a>
           <a href="/admin/broadcast" className="btn-secondary">
             Message vendors
           </a>

@@ -80,3 +80,14 @@ body {
     color: #000;
   }
 }
+
+/* Printing vendor signs: one 11 x 8.5 landscape page per sign, no margins. */
+@page sign {
+  size: 11in 8.5in;
+  margin: 0;
+}
+@media print {
+  .sign-page {
+    page: sign;
+  }
+}

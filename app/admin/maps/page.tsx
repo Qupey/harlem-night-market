@@ -22,6 +22,9 @@ export default function MapsPage() {
             <Link href="/admin/board" className="btn-secondary">
               Market board
             </Link>
+            <Link href="/admin/signs" className="btn-secondary">
+              Signs
+            </Link>
             <Link href="/admin" className="text-sm text-muted underline">
               ← Back to applications
             </Link>

@@ -66,6 +66,9 @@ const PUBLIC_NAMES: Record<string, string> = {
   "community artist": "Carmen The Community Artist",
 };
 
+// The name shown to the public (Vendors page, signs).
+export const publicName = (a: StoredApplication) => PUBLIC_NAMES[nameKey(a)] ?? a.businessName.trim();
+
 // Cached for 5 minutes, so newly paid vendors show up without a deploy.
 export async function getPublicVendorsByDate(eventSlug: string): Promise<PublicMarketDate[]> {
   "use cache";
@@ -81,7 +84,7 @@ export async function getPublicVendorsByDate(eventSlug: string): Promise<PublicM
       .map((a): PublicVendor => {
         const ig = instagram(a.instagram) ?? (a.website ? instagram(a.website) : null);
         return {
-          name: PUBLIC_NAMES[nameKey(a)] ?? a.businessName.trim(),
+          name: publicName(a),
           category: a.marketCategory && CATEGORY_ORDER.includes(a.marketCategory) ? a.marketCategory : "",
           instagramUrl: ig?.url ?? null,
           instagramHandle: ig?.handle ?? null,
