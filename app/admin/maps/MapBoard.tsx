@@ -78,7 +78,13 @@ const PAY_EDGE: Record<PayState, string> = {
 };
 const PAY_LABEL: Record<PayState, string> = { paid: "Paid", unpaid: "Invited, not paid", none: "Not invited yet" };
 
-const fullDate = (label: string) => label.replace(/^\w+,\s*/, "").replace(/,\s*\d{4}$/, ""); // "December 5"
+const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+// "Saturday, December 5, 2026" -> "December 5th"
+const fullDate = (label: string) =>
+  label
+    .replace(/^\w+,\s*/, "")
+    .replace(/,\s*\d{4}$/, "")
+    .replace(/(\d+)$/, (d) => ordinal(Number(d)));
 
 export function MapBoard({
   vendors,
@@ -279,7 +285,7 @@ export function MapBoard({
               d.id === date ? "bg-orange text-navy-deep" : "border border-line text-cream hover:border-teal"
             }`}
           >
-            Sat {d.short}
+            Sat {d.short.replace(/(\d+)$/, (n) => ordinal(Number(n)))}
           </button>
         ))}
         <label className="ml-auto flex items-center gap-2 text-sm text-muted">
@@ -298,7 +304,7 @@ export function MapBoard({
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] print:mt-0 print:block">
         {/* The map */}
-        <div className="mx-auto w-full max-w-[60rem] print:max-w-[6.4in]">
+        <div className="mx-auto w-full max-w-[60rem] print:max-w-[5.95in]">
           <div
             className="relative w-full rounded-xl border border-line bg-navy-deep/30 [container-type:inline-size] print:rounded-none print:border-0 print:bg-white"
             style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
