@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { events } from "@/lib/events";
 import { getMarquetaLists } from "@/lib/map-notes";
+import { paidDates } from "@/lib/public-vendors";
 import { getSpaces, listApplications } from "@/lib/store";
 import { MapBoard, type MapVendor } from "./MapBoard";
 
@@ -51,7 +52,8 @@ async function MapsData() {
       name: a.businessName.trim(),
       category: a.marketCategory ?? "",
       status: a.status,
-      paid: !!a.paid,
+      paidDates: paidDates(a), // dates this vendor's payment covers (same rule as the public Vendors page)
+      invited: !!a.invitedAt,
       assignedDates: a.assignedDates ?? [],
     }));
 

@@ -24,7 +24,8 @@ export type MapVendor = {
   name: string;
   category: string;
   status: StoredApplication["status"];
-  paid: boolean;
+  paidDates: string[]; // dates this vendor's payment covers
+  invited: boolean; // a payment invite has been sent
   assignedDates: string[];
 };
 
@@ -64,6 +65,19 @@ const applyChanges = (all: Spaces, date: string, changes: SpaceChanges): Spaces 
   return { ...all, [date]: day };
 };
 
+// Payment indicator for one date (screen; print only when asked): green paid for this date,
+// red invited but not paid, grey not invited yet or not accepted.
+type PayState = "paid" | "unpaid" | "none";
+const payState = (v: MapVendor, date: string): PayState =>
+  v.paidDates.includes(date) ? "paid" : v.status === "accepted" && v.invited ? "unpaid" : "none";
+const PAY_DOT: Record<PayState, string> = { paid: "bg-green-400", unpaid: "bg-red-500", none: "bg-muted/70" };
+const PAY_EDGE: Record<PayState, string> = {
+  paid: "shadow-[inset_0_-0.5cqw_0_0_var(--color-green-400)]",
+  unpaid: "shadow-[inset_0_-0.5cqw_0_0_var(--color-red-500)]",
+  none: "",
+};
+const PAY_LABEL: Record<PayState, string> = { paid: "Paid", unpaid: "Invited, not paid", none: "Not invited yet" };
+
 const fullDate = (label: string) => label.replace(/^\w+,\s*/, "").replace(/,\s*\d{4}$/, ""); // "December 5"
 
 export function MapBoard({
@@ -83,6 +97,7 @@ export function MapBoard({
   const [over, setOver] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [marqueta, setMarqueta] = useState<Record<string, string[]>>(initialMarqueta ?? {});
+  const [showPayPrint, setShowPayPrint] = useState(false); // vendor-facing flyers leave it off
 
   useEffect(() => {
     if (!toast) return;
@@ -188,15 +203,21 @@ export function MapBoard({
         {...dropProps(key, (id) => place(id, space))}
         {...(v ? dragProps(v) : {})}
         onClick={() => clickSpot(space)}
-        title={v ? `#${space} · ${v.name}` : `#${space} · open`}
+        title={v ? `#${space} · ${v.name} · ${PAY_LABEL[payState(v, date)]}` : `#${space} · open`}
         className={`relative flex h-full w-full min-w-0 flex-col items-center justify-center overflow-hidden px-[0.4cqw] text-center leading-tight transition
-          ${v ? "cursor-grab bg-panel text-cream print:bg-white print:text-black" : "border border-dashed border-line/80 text-muted print:border-transparent print:text-transparent"}
+          ${v ? `cursor-grab bg-panel text-cream print:bg-white print:text-black ${PAY_EDGE[payState(v, date)]} ${showPayPrint ? "" : "print:shadow-none"}` : "border border-dashed border-line/80 text-muted print:border-transparent print:text-transparent"}
           ${isOver ? "!bg-gold/30 outline-2 outline-gold" : ""} ${isSel ? "outline-2 outline-orange" : ""}
           ${selected && !isSel ? "hover:bg-gold/15" : v ? "hover:bg-line/60" : ""}`}
       >
         <span className="absolute left-[0.4cqw] top-[0.2cqw] font-bold text-gold print:text-black" style={fs(opts.compact ? 10 : 11)}>
           {space}
         </span>
+        {v && (
+          <span
+            className={`absolute right-[0.5cqw] top-[0.5cqw] h-[1.2cqw] w-[1.2cqw] rounded-full ring-1 ring-navy-deep [print-color-adjust:exact] ${showPayPrint ? "" : "print:hidden"} ${PAY_DOT[payState(v, date)]}`}
+            aria-label={PAY_LABEL[payState(v, date)]}
+          />
+        )}
         {v ? (
           <span className="font-semibold [overflow-wrap:anywhere]" style={fs(opts.fill ? 15 : opts.compact ? 11.5 : 13)}>
             {v.name}
@@ -261,7 +282,11 @@ export function MapBoard({
             Sat {d.short}
           </button>
         ))}
-        <button type="button" onClick={() => window.print()} className="btn-secondary ml-auto">
+        <label className="ml-auto flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={showPayPrint} onChange={(e) => setShowPayPrint(e.target.checked)} className="h-4 w-4 accent-orange" />
+          Show paid status when printing
+        </label>
+        <button type="button" onClick={() => window.print()} className="btn-secondary">
           Print / Save as PDF
         </button>
       </div>
@@ -338,7 +363,15 @@ export function MapBoard({
 
             {MAP_UNITS.map(unit)}
           </div>
-          <p className="mt-2 text-center text-xs text-muted print:hidden">
+          <p className={`mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted print:text-black ${showPayPrint ? "" : "print:hidden"}`}>
+            {(["paid", "unpaid", "none"] as const).map((k) => (
+              <span key={k} className="flex items-center gap-1.5">
+                <span className={`h-2.5 w-2.5 rounded-full [print-color-adjust:exact] ${PAY_DOT[k]}`} aria-hidden />
+                {PAY_LABEL[k]} · {booked.filter((v) => day[v.id] !== undefined && payState(v, date) === k).length}
+              </span>
+            ))}
+          </p>
+          <p className="mt-1 text-center text-xs text-muted print:hidden">
             {placedCount} of {booked.length} vendors booked for {current ? `Sat ${current.short}` : "this date"} are on the map.
           </p>
         </div>
@@ -354,7 +387,7 @@ export function MapBoard({
             <ul className="mt-2 flex flex-col gap-1.5">
               {waiting.map((v) => (
                 <li key={v.id}>
-                  <VendorChip v={v} selected={selected === v.id} onClick={() => setSelected(selected === v.id ? null : v.id)} drag={dragProps(v)} />
+                  <VendorChip v={v} pay={payState(v, date)} selected={selected === v.id} onClick={() => setSelected(selected === v.id ? null : v.id)} drag={dragProps(v)} />
                 </li>
               ))}
               {waiting.length === 0 && <li className="py-2 text-center text-xs text-muted">Everyone has a spot.</li>}
@@ -376,7 +409,7 @@ export function MapBoard({
                 {offMap.map((v) => (
                   <li key={v.id} className="flex items-center gap-2">
                     <span className="display w-8 text-center text-lg text-gold">{day[v.id]}</span>
-                    <VendorChip v={v} selected={selected === v.id} onClick={() => setSelected(selected === v.id ? null : v.id)} drag={dragProps(v)} />
+                    <VendorChip v={v} pay={payState(v, date)} selected={selected === v.id} onClick={() => setSelected(selected === v.id ? null : v.id)} drag={dragProps(v)} />
                   </li>
                 ))}
               </ul>
@@ -405,11 +438,13 @@ export function MapBoard({
 
 function VendorChip({
   v,
+  pay,
   selected,
   onClick,
   drag,
 }: {
   v: MapVendor;
+  pay: PayState;
   selected: boolean;
   onClick: () => void;
   drag: { draggable: boolean; onDragStart: (e: React.DragEvent) => void };
@@ -425,11 +460,8 @@ function VendorChip({
     >
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${CATEGORY_DOT[v.category] ?? "bg-muted/60"}`} aria-hidden />
       <span className="min-w-0 flex-1 truncate font-semibold">{v.name}</span>
-      {v.status !== "accepted" ? (
-        <span className="shrink-0 text-[10px] uppercase text-muted">{v.status.replace("_", " ")}</span>
-      ) : !v.paid ? (
-        <span className="shrink-0 text-[10px] uppercase text-gold">unpaid</span>
-      ) : null}
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${PAY_DOT[pay]}`} title={PAY_LABEL[pay]} />
+      <span className="shrink-0 text-[10px] uppercase text-muted">{v.status !== "accepted" ? v.status.replace("_", " ") : PAY_LABEL[pay]}</span>
     </button>
   );
 }
