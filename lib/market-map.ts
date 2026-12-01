@@ -48,13 +48,13 @@ const STREET_112: MapUnit[] = [
   { kind: "truck", x: 465, y: 950, w: 115, h: 120, spaces: [22], area: "112th St food truck" },
 ];
 
-// --- Urban Garden Center (inside), 8 spaces ---
+// --- Urban Garden Center (inside, below 112th Street), 8 spaces in two rows of four ---
 const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
   kind: "tent" as const,
-  x: 640 + (i % 2) * 170,
-  y: 745 + Math.floor(i / 2) * 120,
-  w: 160,
-  h: 110,
+  x: 40 + (i % 4) * 133,
+  y: 1145 + Math.floor(i / 4) * 66,
+  w: 125,
+  h: 60,
   spaces: [23 + i],
   area: "Urban Garden Center",
 }));
@@ -63,9 +63,9 @@ const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
 const STREET_111: MapUnit[] = Array.from({ length: 10 }, (_, i) => ({
   kind: "tent" as const,
   x: 20 + i * 96,
-  y: 1295,
+  y: 1312,
   w: 90,
-  h: 85,
+  h: 78,
   spaces: [31 + i],
   area: "111th St artist tent",
 }));
@@ -74,9 +74,8 @@ export const MAP_UNITS: MapUnit[] = [...LOT2, ...STREET_112, ...UGC, ...STREET_1
 
 export const MAP_AREAS: MapArea[] = [
   { x: 20, y: 20, w: 560, h: 780 }, // Lot 2 fence
-  { x: 20, y: 1100, w: 560, h: 140, title: "Urban Garden Center" }, // the building on 111th
-  { x: 620, y: 70, w: 360, h: 360, title: "La Marqueta", subtitle: "Year-round vendors" },
-  { x: 620, y: 660, w: 360, h: 600, title: "Urban Garden Center" },
+  { x: 20, y: 1090, w: 560, h: 190, title: "Urban Garden Center" }, // 111th St, inside
+  { x: 620, y: 70, w: 360, h: 520, title: "La Marqueta", subtitle: "Year-round vendors" },
 ];
 
 export const MAP_LABELS: MapLabel[] = [
@@ -86,17 +85,16 @@ export const MAP_LABELS: MapLabel[] = [
   { kind: "entrance", text: "Entrance", x: 150, y: 785, w: 150, h: 30 },
   { kind: "heading", text: "Lot 2", x: 200, y: 140, w: 200, h: 30 },
   { kind: "heading", text: "112th Street", x: 20, y: 815, w: 300, h: 34 },
-  { kind: "entrance", text: "Entrance · Giving Tree", x: 330, y: 1085, w: 240, h: 30 },
+  { kind: "entrance", text: "Entrance · Giving Tree", x: 330, y: 1076, w: 240, h: 28 },
   { kind: "heading", text: "115th & Park Ave", x: 620, y: 20, w: 360, h: 45 },
-  { kind: "heading", text: "112th & Park Ave", x: 620, y: 618, w: 360, h: 40 },
-  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1255, w: 500, h: 34 },
+  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1284, w: 500, h: 26 },
 ];
 
 // Where the logo and "December 5 Vendor Map" title go.
-export const MAP_TITLE_BOX: Box = { x: 620, y: 440, w: 360, h: 160 };
+export const MAP_TITLE_BOX: Box = { x: 620, y: 630, w: 360, h: 200 };
 
 // The La Marqueta (115th) names list, drawn inside its area.
-export const MAP_LIST_BOX: Box = { x: 640, y: 160, w: 320, h: 260 };
+export const MAP_LIST_BOX: Box = { x: 640, y: 160, w: 320, h: 410 };
 
 export const MAP_SPACE_COUNT = Math.max(...MAP_UNITS.flatMap((u) => u.spaces));
 
