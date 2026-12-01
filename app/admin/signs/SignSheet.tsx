@@ -284,7 +284,7 @@ function SignPage({
 }) {
   return (
     <div
-      className={`relative flex aspect-[11/8.5] w-full flex-col items-center overflow-hidden rounded-md bg-white text-navy-deep shadow-lg ring-1 ring-line [container-type:inline-size] print:aspect-auto print:h-[8.5in] print:w-[11in] print:rounded-none print:shadow-none print:ring-0 ${
+      className={`relative flex aspect-[11/8.5] w-full flex-col items-center overflow-hidden rounded-md bg-white text-navy shadow-lg [print-color-adjust:exact] ring-1 ring-line [container-type:inline-size] print:aspect-auto print:h-[8.5in] print:w-[11in] print:rounded-none print:shadow-none print:ring-0 ${
         onFit ? "" : `sign-page ${last ? "" : "break-after-page"}`
       }`}
     >
