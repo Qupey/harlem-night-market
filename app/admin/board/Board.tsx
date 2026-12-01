@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { datesChangedSinceInvite, refundOwedCents } from "@/lib/refunds";
+import { MAP_SPACE_COUNT, spaceArea } from "@/lib/market-map";
 import { MARKET_CATEGORIES, paysHotFoodRate, STATUS_CHOICES, STATUS_LABELS } from "@/lib/selection";
 import type { StoredApplication } from "@/lib/store";
 
@@ -346,7 +347,8 @@ export function Board({
             const placed = new Map(inColumn.flatMap((v) => (day[v.id] !== undefined ? [[day[v.id], v] as const] : [])));
             const highest = Math.max(0, ...placed.keys());
             const capacity = capacities[d.id];
-            const spaceCount = capacity ? Math.max(capacity, highest) : Math.max(highest, inColumn.length) + 1;
+            // Every spot on the vendor map (/admin/maps) is always listed, plus any extra numbers in use.
+            const spaceCount = Math.max(MAP_SPACE_COUNT, capacity ? Math.max(capacity, highest) : Math.max(highest, inColumn.length) + 1);
             return (
               <section
                 key={d.id}
@@ -408,6 +410,7 @@ export function Board({
                               {n}
                             </span>
                             <div className="min-w-0 flex-1">
+                              {spaceArea(n) && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">{spaceArea(n)}</p>}
                               {v ? (
                                 <Card vendor={v} from={d.id} space={n} fees={fees} onOpen={() => setEditing(v.id)} />
                               ) : (

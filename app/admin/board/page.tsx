@@ -19,6 +19,9 @@ export default function MarketBoardPage() {
       <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="display text-4xl text-orange">Market board</h1>
         <div className="flex flex-wrap items-center gap-3">
+          <Link href="/admin/maps" className="btn-secondary">
+            Vendor maps
+          </Link>
           <Link href="/admin/markets" className="btn-secondary">
             Vendors by market
           </Link>

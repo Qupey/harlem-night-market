@@ -20,7 +20,7 @@ async function SignedInBar() {
   const admin = await currentAdmin();
   if (!admin || !(await loginsAvailable())) return null; // nothing new until admin logins are set up
   return (
-    <div className="border-b border-line">
+    <div className="border-b border-line print:hidden">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-end gap-x-4 gap-y-1 px-4 py-2 text-sm text-muted sm:px-6">
         {admin.via === "shared" ? (
           <span>

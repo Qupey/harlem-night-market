@@ -68,3 +68,15 @@ body {
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+
+/* Printing (vendor maps): plain white page. */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.35in;
+  }
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+}
