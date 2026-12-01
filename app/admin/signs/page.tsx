@@ -28,7 +28,7 @@ export default function SignsPage() {
           </div>
         </div>
         <p className="mt-3 max-w-4xl text-sm text-muted">
-          One 11 × 8.5 sign per vendor paid for the chosen Saturday, plus the La Marqueta year-round vendors from that date&rsquo;s
+          One 11 × 8.5 sign per vendor paid for the chosen Saturday and every accepted artist booked that day, plus the La Marqueta year-round vendors from that date&rsquo;s
           list on the Maps page. Untick anyone you don&rsquo;t need, then print, or choose &ldquo;Save as PDF&rdquo; in the print
           window to get one PDF with every sign. A wrong name? Fix it with &ldquo;Edit name&rdquo; on the vendor&rsquo;s card.
         </p>
@@ -43,9 +43,15 @@ export default function SignsPage() {
 async function SignsData() {
   await connection();
   const [apps, marqueta] = await Promise.all([listApplications(), getMarquetaLists()]);
+  // A sign for every date a vendor has paid for; artists get one for every date they're booked
+  // on once accepted, paid or not (artists usually don't pay).
   const vendors: SignVendor[] = apps
-    .map((a) => ({ id: a.id, name: publicName(a), paidDates: paidDates(a) }))
-    .filter((v) => v.paidDates.length > 0);
+    .map((a) => {
+      const artist = a.marketCategory === "Art";
+      const booked = artist && a.status === "accepted" ? (a.assignedDates ?? []) : [];
+      return { id: a.id, name: publicName(a), dates: [...new Set([...paidDates(a), ...booked])], artist };
+    })
+    .filter((v) => v.dates.length > 0);
   return (
     <SignSheet
       vendors={vendors}

@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export type SignVendor = { id: string; name: string; paidDates: string[] };
+export type SignVendor = { id: string; name: string; dates: string[]; artist: boolean }; // dates that get a sign
 type MarketDate = { id: string; label: string; short: string };
-type Sign = { key: string; name: string; group: "vendors" | "marqueta" };
+type Sign = { key: string; name: string; group: "vendors" | "marqueta"; artist?: boolean };
 
 const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 const withOrdinal = (s: string) => s.replace(/(\d+)$/, (d) => ordinal(Number(d)));
@@ -28,6 +28,9 @@ export function SignSheet({
   const [printing, setPrinting] = useState(false);
   // Name sizes worked out on the on-screen previews, reused for the printed copies (same proportions).
   const [sizes, setSizes] = useState<Record<string, number>>({});
+  // The standard name size: "Coquito Lady" as big as it fits on one line. Every sign uses this size
+  // (breaking onto two lines if needed) and only goes smaller when a name can't fit at it.
+  const [standard, setStandard] = useState<number | undefined>(undefined);
 
   // Print once the chosen signs are on the page, then go back to normal.
   useEffect(() => {
@@ -41,9 +44,9 @@ export function SignSheet({
   }, [printing]);
 
   const vendorSigns: Sign[] = vendors
-    .filter((v) => v.paidDates.includes(date))
+    .filter((v) => v.dates.includes(date))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
-    .map((v) => ({ key: `v:${v.id}`, name: v.name, group: "vendors" }));
+    .map((v) => ({ key: `v:${v.id}`, name: v.name, group: "vendors", artist: v.artist }));
   const marquetaSigns: Sign[] = (marqueta[date] ?? []).map((name, i) => ({ key: `m:${i}:${name}`, name, group: "marqueta" }));
 
   const printable = (s: Sign) =>
@@ -90,13 +93,21 @@ export function SignSheet({
                 <label className="flex min-w-0 flex-1 items-center gap-2 text-cream">
                   <input type="checkbox" checked={!skipped.has(s.key)} onChange={() => toggle(s.key)} className="h-4 w-4 accent-orange" />
                   <span className="truncate font-semibold">{s.name}</span>
+                  {s.artist && <span className="shrink-0 rounded-full bg-sky-300/20 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-300">Artist</span>}
+                  {standard !== undefined && sizes[s.key] !== undefined && sizes[s.key] < standard - 0.05 && (
+                    <span className="shrink-0 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase text-gold" title="This name is too long for the standard size, so it's a little smaller.">
+                      Smaller text
+                    </span>
+                  )}
                 </label>
                 <button type="button" onClick={() => print({ kind: "one", key: s.key })} className="shrink-0 text-xs text-teal underline">
                   Print just this
                 </button>
               </div>
               <div className={skipped.has(s.key) ? "opacity-40" : ""}>
-                <SignPage name={s.name} onFit={(n) => setSizes((m) => (m[s.key] === n ? m : { ...m, [s.key]: n }))} />
+                {standard !== undefined && (
+                  <SignPage name={s.name} cap={standard} onFit={(n) => setSizes((m) => (m[s.key] === n ? m : { ...m, [s.key]: n }))} />
+                )}
               </div>
             </li>
           ))}
@@ -109,6 +120,15 @@ export function SignSheet({
 
   return (
     <div className="mt-6 print:mt-0">
+      {/* Off-screen reference sign that sets the standard name size. */}
+      <div aria-hidden className="pointer-events-none fixed -left-[3000px] top-0 w-[1056px] opacity-0 print:hidden">
+        <SignPage
+          name="Coquito Lady"
+          lines={1}
+          // A little under the exact fit, so it stays on one line at any preview or print size.
+          onFit={(n) => setStandard((v) => (v === Math.floor(n * 0.96 * 100) / 100 ? v : Math.floor(n * 0.96 * 100) / 100))}
+        />
+      </div>
       {/* What actually prints: one page per chosen sign, nothing else. */}
       <div className="hidden print:block">
         {toPrint.map((s, i) => (
@@ -147,7 +167,7 @@ export function SignSheet({
 
       {section(
         "Night market vendors",
-        `Accepted vendors paid for ${current ? `Sat ${withOrdinal(current.short)}` : "this date"}, A to Z.`,
+        `Vendors paid for ${current ? `Sat ${withOrdinal(current.short)}` : "this date"}, plus every accepted artist booked that day (paid or not), A to Z.`,
         vendorSigns,
         "vendors",
         "No vendors have paid for this date yet.",
@@ -165,7 +185,21 @@ export function SignSheet({
 
 // One 11 x 8.5 landscape sign. On screen it's a scaled preview; printed, it fills the page.
 // Placeholder design until the final artwork arrives: logo on top, the name as big as it fits.
-function SignPage({ name, size, onFit, last }: { name: string; size?: number; onFit?: (size: number) => void; last?: boolean }) {
+function SignPage({
+  name,
+  size,
+  onFit,
+  last,
+  cap,
+  lines,
+}: {
+  name: string;
+  size?: number;
+  onFit?: (size: number) => void;
+  last?: boolean;
+  cap?: number;
+  lines?: number;
+}) {
   return (
     <div
       className={`relative flex aspect-[11/8.5] w-full flex-col items-center overflow-hidden rounded-md bg-white text-navy-deep shadow-lg ring-1 ring-line [container-type:inline-size] print:aspect-auto print:h-[8.5in] print:w-[11in] print:rounded-none print:shadow-none print:ring-0 ${
@@ -175,7 +209,7 @@ function SignPage({ name, size, onFit, last }: { name: string; size?: number; on
       <div className="flex h-[30%] w-full items-center justify-center pt-[3.5cqw]">
         <Image src="/logos/harlem-night-market.png" alt="Harlem Night Market" width={1400} height={620} className="h-full w-auto object-contain" />
       </div>
-      {onFit ? <FitName name={name} onFit={onFit} /> : <NameBox name={name} size={size ?? 10} />}
+      {onFit ? <FitName name={name} onFit={onFit} cap={cap} lines={lines} /> : <NameBox name={name} size={size ?? 10} />}
       <div className="flex h-[2.2cqw] w-full [print-color-adjust:exact]">
         <span className="flex-1 bg-orange" />
         <span className="flex-1 bg-pink" />
@@ -185,8 +219,16 @@ function SignPage({ name, size, onFit, last }: { name: string; size?: number; on
   );
 }
 
+// How many lines a block of text is wrapped onto (from the rendered line boxes).
+function lineCount(el: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+  return Math.max(1, tops.size);
+}
+
 // The vendor name in Anton, as big as it fits: on one or two lines (more only if a single word is too long).
-function FitName({ name, onFit }: { name: string; onFit: (size: number) => void }) {
+function FitName({ name, onFit, cap, lines = 3 }: { name: string; onFit: (size: number) => void; cap?: number; lines?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLParagraphElement>(null);
   const [size, setSize] = useState(10); // in cqw (percent of the sign's width)
@@ -195,40 +237,47 @@ function FitName({ name, onFit }: { name: string; onFit: (size: number) => void 
     const search = (maxLines: number) => {
       const b = box.current!;
       const t = text.current!;
+      // Never bigger than the standard size, so names match from sign to sign whenever they can.
+      const fits = () => t.scrollWidth <= b.clientWidth + 1 && t.scrollHeight <= b.clientHeight + 1 && lineCount(t) <= maxLines;
+      if (cap !== undefined) {
+        t.style.fontSize = `${cap}cqw`;
+        if (fits()) return cap;
+      }
       let lo = 0;
-      let hi = 18;
+      let hi = cap ?? 18;
       for (let i = 0; i < 14; i++) {
         const mid = (lo + hi) / 2;
         t.style.fontSize = `${mid}cqw`;
-        const lineHeight = parseFloat(getComputedStyle(t).lineHeight) || 1;
-        const fits =
-          t.scrollWidth <= b.clientWidth + 1 &&
-          t.scrollHeight <= b.clientHeight + 1 &&
-          t.scrollHeight <= lineHeight * maxLines + 2;
-        if (fits) lo = mid;
+        if (fits()) lo = mid;
         else hi = mid;
       }
       return lo;
     };
     const fit = () => {
       if (!box.current || !text.current || box.current.clientWidth === 0) return;
-      let best = search(2);
+      let best = search(lines);
       if (best < 3) best = search(4); // a very long single word: allow more lines
       text.current.style.fontSize = `${best}cqw`;
       setSize(best);
       onFit(best);
     };
     fit();
+    // Measure again once the Anton font has actually loaded (it changes the widths).
+    document.fonts?.load('400 1em "Anton"').then(fit, () => {});
     document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener("loadingdone", fit);
     const ro = new ResizeObserver(fit);
     if (box.current) ro.observe(box.current);
-    return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onFit changes every render; refit only when the name does
-  }, [name]);
+    return () => {
+      ro.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onFit changes every render; refit when the name or standard size does
+  }, [name, cap, lines]);
 
   return (
     <div ref={box} className="flex min-h-0 w-[88%] flex-1 items-center justify-center pb-[3cqw]">
-      <p ref={text} className="display text-center leading-[1.02] [overflow-wrap:normal] [word-break:normal]" style={{ fontSize: `${size}cqw` }}>
+      <p ref={text} className="display text-center leading-[1.02] [overflow-wrap:normal] [text-wrap:balance] [word-break:normal]" style={{ fontSize: `${size}cqw` }}>
         {name}
       </p>
     </div>
@@ -239,7 +288,7 @@ function FitName({ name, onFit }: { name: string; onFit: (size: number) => void 
 function NameBox({ name, size }: { name: string; size: number }) {
   return (
     <div className="flex min-h-0 w-[88%] flex-1 items-center justify-center pb-[3cqw]">
-      <p className="display text-center leading-[1.02]" style={{ fontSize: `${size}cqw` }}>
+      <p className="display text-center leading-[1.02] [text-wrap:balance]" style={{ fontSize: `${size}cqw` }}>
         {name}
       </p>
     </div>
