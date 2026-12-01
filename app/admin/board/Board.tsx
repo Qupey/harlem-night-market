@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { datesChangedSinceInvite, refundOwedCents } from "@/lib/refunds";
 import { MAP_SPACE_COUNT, spaceArea, spaceRuleError } from "@/lib/market-map";
+import { RenameVendor } from "../RenameVendor";
 import { MARKET_CATEGORIES, paysHotFoodRate, STATUS_CHOICES, STATUS_LABELS } from "@/lib/selection";
 import type { StoredApplication } from "@/lib/store";
 
@@ -449,6 +450,7 @@ export function Board({
           spaces={spacesMissing ? null : spaces}
           capacities={capacities}
           onClose={() => setEditing(null)}
+          onRename={(name) => setVendors((vs) => vs.map((v) => (v.id === editingVendor.id ? { ...v, name } : v)))}
           onSave={(assignedDates, category, status, spaceChanges) => {
             // Stay open after accepting a booked vendor, so the invite can go straight out.
             const justAccepted = status === "accepted" && editingVendor.status !== "accepted" && assignedDates.length > 0;
@@ -862,6 +864,7 @@ function EditPanel({
   spaces,
   capacities,
   onClose,
+  onRename,
   onSave,
 }: {
   vendor: BoardVendor;
@@ -872,6 +875,7 @@ function EditPanel({
   spaces: Spaces | null; // null: the market_spaces table doesn't exist yet
   capacities: Record<string, number>;
   onClose: () => void;
+  onRename: (name: string) => void;
   onSave: (
     assignedDates: string[],
     category: string,
@@ -944,6 +948,7 @@ function EditPanel({
         className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl border border-line bg-panel p-5 shadow-2xl"
       >
         <h2 className="display text-2xl text-orange">{vendor.name}</h2>
+        <RenameVendor key={vendor.name} id={vendor.id} name={vendor.name} onRenamed={onRename} className="mt-1 self-start" />
         <div className="-mx-1 mt-1 min-h-0 flex-1 overflow-y-auto px-1">
           <ApplicationInfo vendor={vendor} />
           <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted">

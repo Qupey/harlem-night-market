@@ -62,6 +62,8 @@ export type ApplicationStore = {
   updateSelection(applicationId: string, selection: Selection): Promise<SelectionResult>;
   // columnsMissing: supabase/add-vendor-star.sql hasn't been run yet, so nothing was saved.
   setStarred(applicationId: string, starred: boolean): Promise<SelectionResult>;
+  // Corrects a vendor's business name (shown everywhere: admin, board, map, Vendors page, emails).
+  setBusinessName(applicationId: string, businessName: string): Promise<SelectionResult>;
   // Removes the application, its dates/menu/document rows and its uploaded files for good.
   deleteApplication(applicationId: string): Promise<boolean>;
   // columnsMissing: supabase/add-payments.sql hasn't been run yet, so nothing was saved.
@@ -88,6 +90,7 @@ export const {
   readUpload,
   updateSelection,
   setStarred,
+  setBusinessName,
   deleteApplication,
   updatePayment,
   getCapacities,

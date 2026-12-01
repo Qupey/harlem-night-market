@@ -114,6 +114,10 @@ async function setStarred(applicationId: string, starred: boolean): Promise<Sele
   return updateFields(applicationId, { starred });
 }
 
+async function setBusinessName(applicationId: string, businessName: string): Promise<SelectionResult> {
+  return updateFields(applicationId, { businessName });
+}
+
 async function deleteApplication(applicationId: string): Promise<boolean> {
   let found = false;
   const job = writeQueue.then(async () => {
@@ -213,6 +217,7 @@ export const localStore: ApplicationStore = {
   readUpload,
   updateSelection,
   setStarred,
+  setBusinessName,
   deleteApplication,
   updatePayment: updateFields,
   getCapacities,

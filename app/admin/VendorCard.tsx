@@ -5,6 +5,7 @@ import type { StoredApplication } from "@/lib/store";
 import { deleteApplicationAction, saveSelectionAction } from "./actions";
 import { DeleteVendorButton } from "./DeleteVendorButton";
 import { InviteCheckbox, PaymentBadge, PaymentPanel } from "./Payments";
+import { RenameVendor } from "./RenameVendor";
 import { StarButton } from "./StarButton";
 
 // An expandable applicant card with the status / dates / category form, shared by /admin and /admin/requests.
@@ -171,6 +172,11 @@ export function VendorCard({ app: a, back, returnTo, anchor, open, badge, forDat
             />
           )}
         </dl>
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Business name</span>
+          <span className="font-semibold text-cream">{a.businessName}</span>
+          <RenameVendor key={a.businessName} id={a.id} name={a.businessName} />
+        </div>
         <form
           action={deleteApplicationAction}
           className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3"

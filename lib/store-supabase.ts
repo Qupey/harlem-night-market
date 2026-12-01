@@ -356,6 +356,16 @@ async function setStarred(applicationId: string, starred: boolean): Promise<Sele
   throw new Error(`Saving vendor star failed: ${error.message}`);
 }
 
+async function setBusinessName(applicationId: string, businessName: string): Promise<SelectionResult> {
+  const { data, error } = await db()
+    .from("vendor_applications")
+    .update({ business_name: businessName, updated_at: new Date().toISOString() })
+    .eq("id", applicationId)
+    .select("id");
+  if (error) throw new Error(`Saving vendor name failed: ${error.message}`);
+  return { ok: data.length > 0 };
+}
+
 async function deleteApplication(applicationId: string): Promise<boolean> {
   const { data: docs } = await db().from("uploaded_documents").select("file_path").eq("application_id", applicationId);
   // Child rows (dates, food details, menu, documents) go with it via "on delete cascade".
@@ -463,6 +473,7 @@ export const supabaseStore: ApplicationStore = {
   readUpload,
   updateSelection,
   setStarred,
+  setBusinessName,
   deleteApplication,
   updatePayment,
   getCapacities,
