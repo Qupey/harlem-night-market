@@ -66,6 +66,26 @@ export function SignSheet({
     });
 
   const ticked = (list: Sign[]) => list.filter((s) => !skipped.has(s.key)).length;
+  // Tick or untick a whole list of signs at once.
+  const setAll = (list: Sign[], on: boolean) =>
+    setSkipped((s) => {
+      const next = new Set(s);
+      for (const x of list) {
+        if (on) next.delete(x.key);
+        else next.add(x.key);
+      }
+      return next;
+    });
+  const selectButtons = (list: Sign[]) => (
+    <span className="flex items-center gap-3 text-sm">
+      <button type="button" onClick={() => setAll(list, true)} disabled={ticked(list) === list.length} className="text-teal underline disabled:text-muted disabled:no-underline">
+        Select all
+      </button>
+      <button type="button" onClick={() => setAll(list, false)} disabled={ticked(list) === 0} className="text-teal underline disabled:text-muted disabled:no-underline">
+        Deselect all
+      </button>
+    </span>
+  );
   const current = dates.find((d) => d.id === date);
 
   const section = (title: string, note: string, list: Sign[], group: Sign["group"], empty: string) => (
@@ -78,9 +98,12 @@ export function SignSheet({
           <p className="text-sm text-muted">{note}</p>
         </div>
         {list.length > 0 && (
-          <button type="button" onClick={() => print({ kind: "group", group })} className="btn-secondary">
-            Print these {ticked(list)}
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {selectButtons(list)}
+            <button type="button" onClick={() => print({ kind: "group", group })} disabled={ticked(list) === 0} className="btn-secondary">
+              Print these {ticked(list)}
+            </button>
+          </div>
         )}
       </div>
       {list.length === 0 ? (
@@ -151,11 +174,12 @@ export function SignSheet({
             Sat {withOrdinal(d.short)}
           </button>
         ))}
+        <span className="ml-auto">{selectButtons([...vendorSigns, ...marquetaSigns])}</span>
         <button
           type="button"
           onClick={() => print({ kind: "all" })}
           disabled={ticked(vendorSigns) + ticked(marquetaSigns) === 0}
-          className="btn-primary ml-auto text-lg"
+          className="btn-primary text-lg"
         >
           Print all {ticked(vendorSigns) + ticked(marquetaSigns)} signs
         </button>
