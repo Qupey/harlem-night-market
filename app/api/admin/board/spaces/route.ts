@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     if (n !== null && !(app.assignedDates ?? []).includes(body.date)) {
       return Response.json({ error: `${app.businessName} isn't booked for that date` }, { status: 400 });
     }
-    const ruleError = n === null ? null : spaceRuleError(n, app.marketCategory);
-    if (ruleError) return Response.json({ error: `${ruleError} ${app.businessName} isn't a food truck.` }, { status: 400 });
+    const ruleError = n === null ? null : spaceRuleError(n, app.marketCategory, app.businessName);
+    if (ruleError) return Response.json({ error: ruleError }, { status: 400 });
   }
 
   const result = await saveSpaces(body.date, changes);

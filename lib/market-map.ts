@@ -99,14 +99,27 @@ export const MAP_TITLE_BOX: Box = { x: 620, y: 630, w: 360, h: 200 };
 // The La Marqueta (115th) names list, drawn inside its area.
 export const MAP_LIST_BOX: Box = { x: 640, y: 160, w: 320, h: 410 };
 
-// Spaces only some vendors can use: #24 is for food trucks (market category "Food Truck").
-export const FOOD_TRUCK_SPACES = [24];
-export const spaceRuleError = (space: number, category: string | undefined): string | null =>
-  FOOD_TRUCK_SPACES.includes(space) && category !== "Food Truck" ? `Space #${space} is for food trucks only.` : null;
-
 export const MAP_SPACE_COUNT = Math.max(...MAP_UNITS.flatMap((u) => u.spaces));
 
 const UNIT_BY_SPACE = new Map(MAP_UNITS.flatMap((u) => u.spaces.map((s) => [s, u] as const)));
 
 // "Lot 2 container", "112th St tent"... or null for a number that isn't on the map.
 export const spaceArea = (space: number): string | null => UNIT_BY_SPACE.get(space)?.area ?? null;
+
+// Spaces only some vendors can use (by market category):
+// - #24 is for food trucks.
+// - Lot 2 containers are for food, sweets and drinks vendors (no makers or artists).
+export const FOOD_TRUCK_SPACES = [24];
+export const CONTAINER_CATEGORIES = ["Hot Food", "Packaged Foods", "Sweets", "Drinks"];
+
+// A message saying why this vendor can't go in this space, or null when they can.
+export function spaceRuleError(space: number, category: string | undefined, name = "This vendor"): string | null {
+  const cat = category || "no category";
+  if (FOOD_TRUCK_SPACES.includes(space) && category !== "Food Truck") {
+    return `Space #${space} is for food trucks only. ${name} is ${cat === "no category" ? "not set as a Food Truck" : `in ${cat}`}.`;
+  }
+  if (UNIT_BY_SPACE.get(space)?.kind === "container" && !CONTAINER_CATEGORIES.includes(category ?? "")) {
+    return `Lot 2 containers are for food, sweets and drinks vendors. ${name} is ${cat === "no category" ? "missing a market category" : `in ${cat}`}.`;
+  }
+  return null;
+}

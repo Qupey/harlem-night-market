@@ -124,9 +124,10 @@ export function MapBoard({
     const changes: SpaceChanges = { [id]: space };
     if (occupant) changes[occupant] = currentSpace ?? null;
     for (const [vid, n] of Object.entries(changes)) {
-      const err = n === null ? null : spaceRuleError(n, vendors.find((v) => v.id === vid)?.category);
+      const who = vendors.find((v) => v.id === vid);
+      const err = n === null ? null : spaceRuleError(n, who?.category, who?.name);
       if (err) {
-        setToast(`${err} ${vendors.find((v) => v.id === vid)?.name ?? "That vendor"} isn't a food truck.`);
+        setToast(err);
         return;
       }
     }
