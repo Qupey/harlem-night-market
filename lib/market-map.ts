@@ -39,6 +39,10 @@ const LOT2: MapUnit[] = [
   container(40, 290, [8, 9]),
   container(40, 430, [10, 11]),
   container(40, 570, [12, 13]),
+  // Two single-vendor booths along the bottom of the lot, by the entrance. Numbered after the
+  // rest of the map (#41, #42) so existing space numbers didn't change when they were added.
+  { kind: "tent", x: 300, y: 705, w: 95, h: 75, spaces: [41], area: "Lot 2 booth" },
+  { kind: "tent", x: 405, y: 705, w: 95, h: 75, spaces: [42], area: "Lot 2 booth" },
 ];
 
 // --- 112th Street tents and the food truck ---
@@ -80,7 +84,7 @@ export const MAP_AREAS: MapArea[] = [
 
 export const MAP_LABELS: MapLabel[] = [
   { kind: "fixture", text: "Stage", x: 180, y: 40, w: 240, h: 85 },
-  { kind: "fixture", text: "Restroom", x: 410, y: 540, w: 150, h: 170 },
+  { kind: "fixture", text: "Restroom", x: 410, y: 535, w: 150, h: 155 },
   { kind: "round", text: "360 Photo Booth", x: 40, y: 712, w: 95, h: 80 },
   { kind: "entrance", text: "Entrance", x: 150, y: 785, w: 150, h: 30 },
   { kind: "heading", text: "Lot 2", x: 200, y: 140, w: 200, h: 30 },
