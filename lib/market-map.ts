@@ -39,17 +39,16 @@ const LOT2: MapUnit[] = [
   container(40, 290, [8, 9]),
   container(40, 430, [10, 11]),
   container(40, 570, [12, 13]),
-  // Two single-vendor booths along the bottom of the lot, by the entrance. Numbered after the
-  // rest of the map (#41, #42) so existing space numbers didn't change when they were added.
-  { kind: "tent", x: 300, y: 705, w: 95, h: 75, spaces: [41], area: "Lot 2 booth" },
-  { kind: "tent", x: 405, y: 705, w: 95, h: 75, spaces: [42], area: "Lot 2 booth" },
+  // Two single-vendor booths along the bottom of the lot, by the entrance.
+  { kind: "tent", x: 300, y: 705, w: 95, h: 75, spaces: [14], area: "Lot 2 booth" },
+  { kind: "tent", x: 405, y: 705, w: 95, h: 75, spaces: [15], area: "Lot 2 booth" },
 ];
 
 // --- 112th Street tents and the food truck ---
 const STREET_112: MapUnit[] = [
-  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 150 + i * 105, y: 850, w: 98, h: 80, spaces: [14 + i], area: "112th St tent" })),
-  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 30 + i * 105, y: 965, w: 98, h: 80, spaces: [18 + i], area: "112th St tent" })),
-  { kind: "truck", x: 465, y: 950, w: 115, h: 120, spaces: [22], area: "112th St food truck" },
+  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 150 + i * 105, y: 850, w: 98, h: 80, spaces: [16 + i], area: "112th St tent" })),
+  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 30 + i * 105, y: 965, w: 98, h: 80, spaces: [20 + i], area: "112th St tent" })),
+  { kind: "truck", x: 465, y: 950, w: 115, h: 120, spaces: [24], area: "112th St food truck" },
 ];
 
 // --- Urban Garden Center (inside, below 112th Street), 8 spaces in two rows of four ---
@@ -59,7 +58,7 @@ const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
   y: 1145 + Math.floor(i / 4) * 66,
   w: 125,
   h: 60,
-  spaces: [23 + i],
+  spaces: [25 + i],
   area: "Urban Garden Center",
 }));
 
@@ -70,7 +69,7 @@ const STREET_111: MapUnit[] = Array.from({ length: 10 }, (_, i) => ({
   y: 1312,
   w: 90,
   h: 78,
-  spaces: [31 + i],
+  spaces: [33 + i],
   area: "111th St artist tent",
 }));
 
