@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { datesChangedSinceInvite, refundOwedCents } from "@/lib/refunds";
-import { MAP_SPACE_COUNT, spaceArea } from "@/lib/market-map";
+import { MAP_SPACE_COUNT, spaceArea, spaceRuleError } from "@/lib/market-map";
 import { MARKET_CATEGORIES, paysHotFoodRate, STATUS_CHOICES, STATUS_LABELS } from "@/lib/selection";
 import type { StoredApplication } from "@/lib/store";
 
@@ -210,15 +210,23 @@ export function Board({
     const occupant = Object.keys(day).find((id) => day[id] === space && id !== v.id);
     const changes: SpaceChanges = { [v.id]: space };
     if (occupant) changes[occupant] = current ?? null;
+    for (const [id, n] of Object.entries(changes)) {
+      const err = n === null ? null : spaceRuleError(n, vendors.find((x) => x.id === id)?.category);
+      if (err) {
+        setToast(`${err} ${vendors.find((x) => x.id === id)?.name ?? "That vendor"} isn't a food truck.`);
+        return;
+      }
+    }
     saveSpaces(date, changes, booking);
   };
 
   const autoFill = (date: string, waiting: BoardVendor[]) => {
     const used = new Set(Object.values(spaces[date] ?? {}));
     const changes: SpaceChanges = {};
-    let space = 1;
     for (const v of [...waiting].sort(byCategoryThenName)) {
-      while (used.has(space)) space++;
+      // The first free space this vendor may use (#24 is for food trucks only).
+      let space = 1;
+      while (used.has(space) || spaceRuleError(space, v.category)) space++;
       changes[v.id] = space;
       used.add(space);
     }

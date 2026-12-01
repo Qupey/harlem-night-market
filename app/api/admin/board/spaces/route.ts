@@ -1,5 +1,6 @@
 import { requireAdmin, unauthorized } from "@/lib/admin-auth";
 import { events } from "@/lib/events";
+import { spaceRuleError } from "@/lib/market-map";
 import { listApplications, saveSpaces } from "@/lib/store";
 
 const ALL_DATES = events.flatMap((e) => e.dates.map((d) => d.id));
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
     if (n !== null && !(app.assignedDates ?? []).includes(body.date)) {
       return Response.json({ error: `${app.businessName} isn't booked for that date` }, { status: 400 });
     }
+    const ruleError = n === null ? null : spaceRuleError(n, app.marketCategory);
+    if (ruleError) return Response.json({ error: `${ruleError} ${app.businessName} isn't a food truck.` }, { status: 400 });
   }
 
   const result = await saveSpaces(body.date, changes);

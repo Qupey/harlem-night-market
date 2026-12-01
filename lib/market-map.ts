@@ -6,7 +6,7 @@
 // in it the vendor fills the whole container.
 
 export const MAP_W = 1000;
-export const MAP_H = 1400;
+export const MAP_H = 1600;
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -46,16 +46,16 @@ const LOT2: MapUnit[] = [
 
 // --- 112th Street tents and the food truck ---
 const STREET_112: MapUnit[] = [
-  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 150 + i * 105, y: 850, w: 98, h: 80, spaces: [16 + i], area: "112th St tent" })),
-  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 30 + i * 105, y: 965, w: 98, h: 80, spaces: [20 + i], area: "112th St tent" })),
-  { kind: "truck", x: 465, y: 950, w: 115, h: 120, spaces: [24], area: "112th St food truck" },
+  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 150 + i * 105, y: 905, w: 98, h: 80, spaces: [16 + i], area: "112th St tent" })),
+  ...[0, 1, 2, 3].map((i) => ({ kind: "tent" as const, x: 30 + i * 105, y: 1020, w: 98, h: 80, spaces: [20 + i], area: "112th St tent" })),
+  { kind: "truck", x: 465, y: 1005, w: 115, h: 120, spaces: [24], area: "Food truck only" },
 ];
 
 // --- Urban Garden Center (inside, below 112th Street), 8 spaces in two rows of four ---
 const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
   kind: "tent" as const,
   x: 40 + (i % 4) * 133,
-  y: 1145 + Math.floor(i / 4) * 66,
+  y: 1254 + Math.floor(i / 4) * 66,
   w: 125,
   h: 60,
   spaces: [25 + i],
@@ -66,9 +66,9 @@ const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
 const STREET_111: MapUnit[] = Array.from({ length: 10 }, (_, i) => ({
   kind: "tent" as const,
   x: 20 + i * 96,
-  y: 1312,
+  y: 1495,
   w: 90,
-  h: 78,
+  h: 80,
   spaces: [33 + i],
   area: "111th St artist tent",
 }));
@@ -77,7 +77,7 @@ export const MAP_UNITS: MapUnit[] = [...LOT2, ...STREET_112, ...UGC, ...STREET_1
 
 export const MAP_AREAS: MapArea[] = [
   { x: 20, y: 20, w: 560, h: 780 }, // Lot 2 fence
-  { x: 20, y: 1090, w: 560, h: 190, title: "Urban Garden Center" }, // 111th St, inside
+  { x: 20, y: 1185, w: 560, h: 205, title: "Urban Garden Center" }, // 111th St, inside
   { x: 620, y: 70, w: 360, h: 520, title: "La Marqueta", subtitle: "Year-round vendors" },
 ];
 
@@ -87,10 +87,10 @@ export const MAP_LABELS: MapLabel[] = [
   { kind: "round", text: "360 Photo Booth", x: 40, y: 712, w: 95, h: 80 },
   { kind: "entrance", text: "Entrance", x: 150, y: 785, w: 150, h: 30 },
   { kind: "heading", text: "Lot 2", x: 200, y: 140, w: 200, h: 30 },
-  { kind: "heading", text: "112th Street", x: 20, y: 815, w: 300, h: 34 },
-  { kind: "entrance", text: "Entrance · Giving Tree", x: 330, y: 1076, w: 240, h: 28 },
+  { kind: "heading", text: "112th Street", x: 20, y: 835, w: 300, h: 34 },
+  { kind: "entrance", text: "Entrance · Giving Tree", x: 330, y: 1171, w: 240, h: 28 },
   { kind: "heading", text: "115th & Park Ave", x: 620, y: 20, w: 360, h: 45 },
-  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1284, w: 500, h: 26 },
+  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1425, w: 500, h: 30 },
 ];
 
 // Where the logo and "December 5 Vendor Map" title go.
@@ -98,6 +98,11 @@ export const MAP_TITLE_BOX: Box = { x: 620, y: 630, w: 360, h: 200 };
 
 // The La Marqueta (115th) names list, drawn inside its area.
 export const MAP_LIST_BOX: Box = { x: 640, y: 160, w: 320, h: 410 };
+
+// Spaces only some vendors can use: #24 is for food trucks (market category "Food Truck").
+export const FOOD_TRUCK_SPACES = [24];
+export const spaceRuleError = (space: number, category: string | undefined): string | null =>
+  FOOD_TRUCK_SPACES.includes(space) && category !== "Food Truck" ? `Space #${space} is for food trucks only.` : null;
 
 export const MAP_SPACE_COUNT = Math.max(...MAP_UNITS.flatMap((u) => u.spaces));
 

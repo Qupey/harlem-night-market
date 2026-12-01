@@ -11,6 +11,8 @@ import {
   MAP_TITLE_BOX,
   MAP_UNITS,
   MAP_W,
+  FOOD_TRUCK_SPACES,
+  spaceRuleError,
   type Box,
   type MapUnit,
 } from "@/lib/market-map";
@@ -121,6 +123,13 @@ export function MapBoard({
     const occupant = Object.keys(day).find((other) => day[other] === space && other !== id);
     const changes: SpaceChanges = { [id]: space };
     if (occupant) changes[occupant] = currentSpace ?? null;
+    for (const [vid, n] of Object.entries(changes)) {
+      const err = n === null ? null : spaceRuleError(n, vendors.find((v) => v.id === vid)?.category);
+      if (err) {
+        setToast(`${err} ${vendors.find((v) => v.id === vid)?.name ?? "That vendor"} isn't a food truck.`);
+        return;
+      }
+    }
     void save(changes);
   };
   const unplace = (id: string) => {
@@ -193,7 +202,7 @@ export function MapBoard({
           </span>
         ) : (
           <span className="print:hidden" style={fs(10)}>
-            open
+            {FOOD_TRUCK_SPACES.includes(space) ? "food truck only" : "open"}
           </span>
         )}
       </button>
@@ -263,7 +272,7 @@ export function MapBoard({
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] print:mt-0 print:block">
         {/* The map */}
-        <div className="mx-auto w-full max-w-[60rem] print:max-w-[7.3in]">
+        <div className="mx-auto w-full max-w-[60rem] print:max-w-[6.4in]">
           <div
             className="relative w-full rounded-xl border border-line bg-navy-deep/30 [container-type:inline-size] print:rounded-none print:border-0 print:bg-white"
             style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
