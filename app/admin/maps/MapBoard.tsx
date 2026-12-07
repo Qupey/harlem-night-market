@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
+import { matchesSearch } from "@/lib/name-search";
 import {
   MAP_AREAS,
   MAP_H,
@@ -103,7 +104,9 @@ export function MapBoard({
   const [over, setOver] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [marqueta, setMarqueta] = useState<Record<string, string[]>>(initialMarqueta ?? {});
-  const [showPayPrint, setShowPayPrint] = useState(false); // vendor-facing flyers leave it off
+  const [showPayPrint, setShowPayPrint] = useState(false);
+  const [find, setFind] = useState(""); // name search: highlights matches on the map, filters "Needs a spot"
+  const searching = find.trim() !== ""; // vendor-facing flyers leave it off
 
   useEffect(() => {
     if (!toast) return;
@@ -116,6 +119,7 @@ export function MapBoard({
   const day = spaces[date] ?? {};
   const bySpace = new Map(booked.flatMap((v) => (day[v.id] !== undefined ? [[day[v.id], v] as const] : [])));
   const waiting = booked.filter((v) => day[v.id] === undefined);
+  const waitingShown = searching ? waiting.filter((v) => matchesSearch([v.name], find)) : waiting;
   const offMap = booked.filter((v) => day[v.id] !== undefined && day[v.id] > MAP_SPACE_COUNT);
   const placedCount = booked.length - waiting.length - offMap.length;
 
@@ -213,7 +217,8 @@ export function MapBoard({
         className={`relative flex h-full w-full min-w-0 flex-col items-center justify-center overflow-hidden px-[0.4cqw] text-center leading-tight transition
           ${v ? `cursor-grab bg-panel text-cream print:bg-white print:text-black ${PAY_EDGE[payState(v, date)]} ${showPayPrint ? "" : "print:shadow-none"}` : "border border-dashed border-line/80 text-muted print:border-transparent print:text-transparent"}
           ${isOver ? "!bg-gold/30 outline-2 outline-gold" : ""} ${isSel ? "outline-2 outline-orange" : ""}
-          ${selected && !isSel ? "hover:bg-gold/15" : v ? "hover:bg-line/60" : ""}`}
+          ${selected && !isSel ? "hover:bg-gold/15" : v ? "hover:bg-line/60" : ""}
+          ${searching && v ? (matchesSearch([v.name], find) ? "z-10 outline-3 outline-gold print:outline-0" : "opacity-30 print:opacity-100") : ""}`}
       >
         <span className="absolute left-[0.4cqw] top-[0.2cqw] font-bold text-gold print:text-black" style={fs(opts.compact ? 10 : 11)}>
           {space}
@@ -384,6 +389,20 @@ export function MapBoard({
 
         {/* Side panel */}
         <aside className="space-y-5 print:hidden">
+          <label className="relative block">
+            <span className="sr-only">Find a vendor by name</span>
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a vendor by name" className="field-input pr-9 text-sm" />
+            {find && (
+              <button type="button" onClick={() => setFind("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-lg leading-none text-muted hover:text-cream">
+                ×
+              </button>
+            )}
+          </label>
+          {searching && (
+            <p className="-mt-3 text-xs text-muted">
+              {booked.filter((v) => matchesSearch([v.name], find)).length} match(es) for this date, highlighted on the map.
+            </p>
+          )}
           <section
             {...dropProps("waiting", unplace)}
             className={`rounded-xl border-2 p-3 ${over === "waiting" ? "border-gold bg-gold/10" : "border-gold/50 bg-gold/5"}`}
@@ -391,7 +410,7 @@ export function MapBoard({
             <h2 className="text-xs font-bold uppercase tracking-wide text-gold">Needs a spot · {waiting.length}</h2>
             <p className="mt-1 text-xs text-muted">Booked for this date but not on the map yet.</p>
             <ul className="mt-2 flex flex-col gap-1.5">
-              {waiting.map((v) => (
+              {waitingShown.map((v) => (
                 <li key={v.id}>
                   <VendorChip v={v} pay={payState(v, date)} selected={selected === v.id} onClick={() => setSelected(selected === v.id ? null : v.id)} drag={dragProps(v)} />
                 </li>

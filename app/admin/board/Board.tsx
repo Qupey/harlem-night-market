@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { matchesSearch } from "@/lib/name-search";
 import { datesChangedSinceInvite, refundOwedCents } from "@/lib/refunds";
 import { MAP_SPACE_COUNT, spaceArea, spaceRuleError } from "@/lib/market-map";
 import { RenameVendor } from "../RenameVendor";
@@ -83,6 +84,9 @@ const applySpaces = (all: Spaces, date: string, changes: SpaceChanges): Spaces =
 };
 
 const DRAG_TYPE = "application/x-hnm-vendor";
+
+// The name search box: cards that don't match are faded so the matches stand out.
+const SearchContext = createContext("");
 
 export function Board({
   initialVendors,
@@ -310,11 +314,37 @@ export function Board({
     onDrop: (e: React.DragEvent) => drop(e, target, space),
   });
 
+  const [find, setFind] = useState("");
+  const found = find.trim() ? vendors.filter((v) => matchesSearch([v.name], find)).length : null;
+
   const unplaced = vendors.filter((v) => !v.assignedDates.some((d) => dates.some((x) => x.id === d))).sort(byCategoryThenName);
   const editingVendor = vendors.find((v) => v.id === editing);
 
   return (
+    <SearchContext.Provider value={find}>
     <div className="mt-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <label className="relative w-full max-w-sm">
+          <span className="sr-only">Find a vendor by name</span>
+          <input
+            type="search"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            placeholder="Find a vendor by name"
+            className="field-input pr-9"
+          />
+          {find && (
+            <button type="button" onClick={() => setFind("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-lg leading-none text-muted hover:text-cream">
+              ×
+            </button>
+          )}
+        </label>
+        {found !== null && (
+          <span className="text-sm text-muted">
+            {found} match{found === 1 ? "" : "es"} highlighted
+          </span>
+        )}
+      </div>
       <Legend />
 
       {tableMissing && (
@@ -473,6 +503,7 @@ export function Board({
         </div>
       )}
     </div>
+    </SearchContext.Provider>
   );
 }
 
@@ -606,6 +637,9 @@ function Card({
   onOpen: () => void;
 }) {
   const s = style(v.category);
+  const find = useContext(SearchContext);
+  const searching = find.trim() !== "";
+  const hit = searching && matchesSearch([v.name], find);
   const mismatch = paymentMismatch(v, fees);
   const pay = v.paymentState ? PAYMENT_BADGE[v.paymentState] : null;
   return (
@@ -625,7 +659,9 @@ function Card({
       role="button"
       tabIndex={0}
       aria-label={`${space ? `Space ${space}, ` : ""}${v.name}, ${categoryName(v.category)}. Open to edit dates and category.`}
-      className={`cursor-grab rounded-lg border border-line border-l-4 px-3 py-2 text-left active:cursor-grabbing hover:border-cream/50 focus-visible:outline-2 focus-visible:outline-gold ${s.stripe} ${s.tint}`}
+      className={`cursor-grab rounded-lg border border-line border-l-4 px-3 py-2 text-left active:cursor-grabbing hover:border-cream/50 focus-visible:outline-2 focus-visible:outline-gold ${s.stripe} ${s.tint} ${
+        searching ? (hit ? "ring-2 ring-gold" : "opacity-30") : ""
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className="font-semibold leading-tight text-cream">

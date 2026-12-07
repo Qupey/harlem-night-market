@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { events } from "@/lib/events";
+import { matchesSearch } from "@/lib/name-search";
 import { MARKET_CATEGORIES, STATUS_LABELS } from "@/lib/selection";
 import { listApplications, type StoredApplication } from "@/lib/store";
 import { ExpandAll } from "./ExpandAll";
@@ -9,6 +10,7 @@ import { ScrollToCard } from "./ScrollToCard";
 import { SavedNotice, VendorCard } from "./VendorCard";
 
 type Filters = {
+  q?: string; // name search
   status?: string;
   date?: string;
   category?: string;
@@ -30,6 +32,8 @@ const sortName = (name: string) =>
 const byName = (a: StoredApplication, b: StoredApplication) =>
   sortName(a.businessName).localeCompare(sortName(b.businessName), "en", { numeric: true }) ||
   a.contactName.localeCompare(b.contactName, "en", { sensitivity: "base" });
+
+const matchesQuery = (a: StoredApplication, q: string) => matchesSearch([a.businessName, a.contactName, a.email, a.instagram], q);
 
 export const metadata = { title: "Vendor applications | Harlem Night Market" };
 
@@ -94,8 +98,10 @@ async function ApplicationList({ searchParams }: { searchParams: Promise<Filters
     return <p className="mt-8 rounded-xl border border-line bg-panel px-4 py-6 text-muted">No applications yet.</p>;
   }
 
+  const q = (filters.q ?? "").slice(0, 100);
   const apps = all.filter(
     (a) =>
+      matchesQuery(a, q) &&
       (!filters.status || a.status === filters.status) &&
       (!filters.date || (a.assignedDates ?? []).includes(filters.date)) &&
       (!filters.category || a.marketCategory === filters.category) &&
@@ -104,6 +110,7 @@ async function ApplicationList({ searchParams }: { searchParams: Promise<Filters
   if (filters.sort === "az") apps.sort(byName); // otherwise newest first, as listApplications returns them
   const back = new URLSearchParams(
     Object.entries({
+      q: q || undefined,
       status: filters.status,
       date: filters.date,
       category: filters.category,
@@ -122,8 +129,9 @@ async function ApplicationList({ searchParams }: { searchParams: Promise<Filters
       <BulkInviteBar back={back} returnTo="/admin" />
       <div className="mt-6 flex items-center justify-between gap-4">
         <p className="text-sm font-medium text-muted">
-          {apps.length === all.length ? all.length : `${apps.length} of ${all.length}`} application
-          {all.length === 1 ? "" : "s"}
+          {q
+            ? `${apps.length} result${apps.length === 1 ? "" : "s"} for “${q.trim()}”`
+            : `${apps.length === all.length ? all.length : `${apps.length} of ${all.length}`} application${all.length === 1 ? "" : "s"}`}
         </p>
         <ExpandAll />
       </div>
@@ -185,6 +193,32 @@ function AcceptedCounts({ apps }: { apps: StoredApplication[] }) {
 function FilterBar({ filters }: { filters: Filters }) {
   return (
     <form method="get" action="/admin" className="mt-6 flex flex-wrap items-end gap-3">
+      <label className="block w-full sm:w-auto sm:min-w-72 sm:flex-1">
+        <span className="field-label">Search by name</span>
+        <span className="relative block">
+          <input
+            type="search"
+            name="q"
+            defaultValue={filters.q ?? ""}
+            maxLength={100}
+            placeholder="Business, contact, email or Instagram"
+            className="field-input pr-9"
+          />
+          {filters.q && (
+            <a
+              href={`/admin?${new URLSearchParams(
+                Object.entries({ status: filters.status, date: filters.date, category: filters.category, payment: filters.payment, sort: filters.sort }).filter(
+                  (e): e is [string, string] => !!e[1],
+                ),
+              )}`}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-lg leading-none text-muted hover:text-cream"
+            >
+              ×
+            </a>
+          )}
+        </span>
+      </label>
       <label className="block">
         <span className="field-label">Status</span>
         <select name="status" defaultValue={filters.status ?? ""} className="field-input">
@@ -238,7 +272,7 @@ function FilterBar({ filters }: { filters: Filters }) {
       <button type="submit" className="btn-secondary">
         Filter
       </button>
-      {(filters.status || filters.date || filters.category || filters.payment || filters.sort) && (
+      {(filters.q || filters.status || filters.date || filters.category || filters.payment || filters.sort) && (
         <a href="/admin" className="pb-2 text-sm text-muted underline">
           Clear
         </a>
