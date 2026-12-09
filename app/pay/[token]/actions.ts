@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getEvent } from "@/lib/events";
-import { canBeInvited, feePerDateCents, findByInviteToken, siteUrl } from "@/lib/payments";
+import { canBeInvited, feePerDateCents, findByInviteToken, hasCustomFee, siteUrl } from "@/lib/payments";
 import { paysHotFoodRate } from "@/lib/selection";
 import { stripe } from "@/lib/stripe";
 
@@ -16,6 +16,7 @@ export async function startCheckoutAction(form: FormData) {
 
   const event = getEvent(app.eventSlug);
   const fee = feePerDateCents(app);
+  if (fee <= 0) redirect(`/pay/${encodeURIComponent(token)}`); // nothing to charge (custom $0 fee)
   const session = await client.checkout.sessions.create({
     mode: "payment",
     allow_promotion_codes: true, // codes are created in the Stripe Dashboard
@@ -33,7 +34,7 @@ export async function startCheckoutAction(form: FormData) {
         unit_amount: fee,
         product_data: {
           name: `Vendor space · ${event?.dates.find((x) => x.id === d)?.label ?? d}`,
-          description: `${app.businessName} · ${paysHotFoodRate(app.marketCategory) ? app.marketCategory : "Vendor"} fee`,
+          description: `${app.businessName} · ${!hasCustomFee(app) && paysHotFoodRate(app.marketCategory) ? app.marketCategory : "Vendor"} fee`,
         },
       },
     })),

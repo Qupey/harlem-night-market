@@ -68,6 +68,7 @@ async function BoardData() {
       invitedAt: a.invitedAt ?? null,
       invitedDates: a.paid ? null : (a.invitedDates ?? null),
       refundedCents: a.refundedCents ?? 0,
+      feeOverrideCents: typeof a.feeOverrideCents === "number" ? a.feeOverrideCents : null,
       refundedAt: a.refundedAt ?? null,
       paymentUrl: a.paid ? stripePaymentUrl(a.paymentId) : null,
       preferredDates: [a.firstChoice, a.secondChoice, a.thirdChoice].map((d) => (d ? dateLabel(getEvent(a.eventSlug), d) : "")),

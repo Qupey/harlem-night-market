@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { matchesSearch } from "@/lib/name-search";
 import { datesChangedSinceInvite, refundOwedCents } from "@/lib/refunds";
 import { MAP_SPACE_COUNT, spaceArea, spaceRuleError } from "@/lib/market-map";
+import { FeeOverride } from "../FeeOverride";
 import { RenameVendor } from "../RenameVendor";
 import { MARKET_CATEGORIES, paysHotFoodRate, STATUS_CHOICES, STATUS_LABELS } from "@/lib/selection";
 import type { StoredApplication } from "@/lib/store";
@@ -26,6 +27,7 @@ export type BoardVendor = {
   invitedAt: string | null;
   invitedDates: string[] | null; // the dates the last invite listed (unpaid vendors)
   refundedCents: number; // refunds recorded with "Mark refunded" on /admin
+  feeOverrideCents: number | null; // custom fee per date set in /admin; null = standard fee
   refundedAt: string | null;
   paymentUrl: string | null; // the payment in the Stripe Dashboard, for refunds
   // From the application, shown in the edit panel. Email and phone stay off the board.
@@ -67,6 +69,9 @@ const PAYMENT_BADGE: Record<string, { label: string; tone: string }> = {
   overdue: { label: "Overdue", tone: "bg-pink text-cream" },
   "not-invited": { label: "Invite not sent", tone: "bg-navy-deep/60 text-muted" },
 };
+
+// The fee per date this vendor pays: a custom fee if one is set, else the standard one for their category.
+const feeFor = (v: BoardVendor, fees: Fees) => v.feeOverrideCents ?? (paysHotFoodRate(v.category) ? fees.hotFood : fees.standard);
 
 // Same format as dollars() in lib/payments.ts, which is server-only.
 const dollars = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
@@ -481,6 +486,7 @@ export function Board({
           capacities={capacities}
           onClose={() => setEditing(null)}
           onRename={(name) => setVendors((vs) => vs.map((v) => (v.id === editingVendor.id ? { ...v, name } : v)))}
+          onFee={(cents) => setVendors((vs) => vs.map((v) => (v.id === editingVendor.id ? { ...v, feeOverrideCents: cents } : v)))}
           onSave={(assignedDates, category, status, spaceChanges) => {
             // Stay open after accepting a booked vendor, so the invite can go straight out.
             const justAccepted = status === "accepted" && editingVendor.status !== "accepted" && assignedDates.length > 0;
@@ -601,7 +607,7 @@ function ColumnHeader({
 // A paid vendor whose booked dates no longer match what they paid for.
 function paymentMismatch(v: BoardVendor, fees: Fees): string | null {
   if (v.amountPaidCents === null) return null;
-  const fee = paysHotFoodRate(v.category) ? fees.hotFood : fees.standard;
+  const fee = feeFor(v, fees);
   const covered = v.amountPaidCents + v.amountDiscountCents;
   const paidDays = Math.round(covered / fee);
   const booked = v.assignedDates.length;
@@ -620,7 +626,7 @@ const boardRefundOwed = (v: BoardVendor, fees: Fees) =>
     amountDiscountCents: v.amountDiscountCents,
     refundedCents: v.refundedCents,
     bookedDates: v.assignedDates.length,
-    feePerDateCents: paysHotFoodRate(v.category) ? fees.hotFood : fees.standard,
+    feePerDateCents: feeFor(v, fees),
   });
 
 function Card({
@@ -667,6 +673,11 @@ function Card({
         <span className="font-semibold leading-tight text-cream">
           {space && <span className="text-gold">#{space} </span>}
           {v.name}
+          {v.feeOverrideCents !== null && (
+            <span className="ml-1.5 inline-block rounded-full bg-gold/20 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase text-gold">
+              Custom fee
+            </span>
+          )}
         </span>
         {v.needsElectricity && (
           <span title="Needs electricity" aria-label="Needs electricity">
@@ -760,12 +771,14 @@ function PaymentSection({
   fees,
   unsaved,
   onSendInvite,
+  onFee,
 }: {
   vendor: BoardVendor;
   dates: MarketDate[];
   fees: Fees;
   unsaved: boolean; // dates or category edited in the panel but not saved yet
   onSendInvite: (updated: boolean) => Promise<string | null>;
+  onFee: (cents: number | null) => void;
 }) {
   // Which email the confirm box is for: a first invite or resend, or an updated invite (new dates).
   const [confirming, setConfirming] = useState<"invite" | "updated" | null>(null);
@@ -773,7 +786,7 @@ function PaymentSection({
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const booked = dates.filter((d) => v.assignedDates.includes(d.id));
-  const perDate = paysHotFoodRate(v.category) ? fees.hotFood : fees.standard;
+  const perDate = feeFor(v, fees);
   const total = perDate * booked.length;
   const changed = !unsaved && datesChanged(v);
   const refundOwed = boardRefundOwed(v, fees);
@@ -807,6 +820,16 @@ function PaymentSection({
     <section className="mt-4 rounded-lg border border-line p-3">
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted">Payment</h3>
       <p className="mt-1 text-sm font-semibold text-cream">{stateText}</p>
+      <div className="mt-1">
+        <FeeOverride
+          key={String(v.feeOverrideCents ?? "std")}
+          id={v.id}
+          standardCents={paysHotFoodRate(v.category) ? fees.hotFood : fees.standard}
+          overrideCents={v.feeOverrideCents}
+          dates={booked.length}
+          onChanged={onFee}
+        />
+      </div>
       {v.paymentState !== "paid" && booked.length > 0 && (
         <p className="text-sm text-muted">
           Due {dollars(total)} ({dollars(perDate)} × {booked.length} {booked.length === 1 ? "date" : "dates"})
@@ -901,6 +924,7 @@ function EditPanel({
   capacities,
   onClose,
   onRename,
+  onFee,
   onSave,
 }: {
   vendor: BoardVendor;
@@ -912,6 +936,7 @@ function EditPanel({
   capacities: Record<string, number>;
   onClose: () => void;
   onRename: (name: string) => void;
+  onFee: (cents: number | null) => void;
   onSave: (
     assignedDates: string[],
     category: string,
@@ -1068,7 +1093,7 @@ function EditPanel({
               ))}
             </select>
           </label>
-          <PaymentSection vendor={vendor} dates={dates} fees={fees} unsaved={unsaved} onSendInvite={onSendInvite} />
+          <PaymentSection vendor={vendor} dates={dates} fees={fees} unsaved={unsaved} onSendInvite={onSendInvite} onFee={onFee} />
         </div>
         <div className="mt-5 flex items-center justify-between gap-3">
           <a href={`/admin#app-${vendor.id}`} className="text-sm text-muted underline">

@@ -42,6 +42,9 @@ export type PaymentFields = {
   invitedDates: string[] | null; // the dates the last invite listed
   refundedCents: number | null; // refunds recorded with "Mark refunded" (made in Stripe or by hand)
   refundedAt: string | null;
+  // Added with supabase/add-fee-override.sql: a custom fee per market date set in /admin, in cents
+  // (0 = no fee). null = the standard fee for the vendor's category.
+  feeOverrideCents: number | null;
 };
 
 export type Selection = Pick<StoredApplication, "status"> & { assignedDates: string[]; marketCategory: string };

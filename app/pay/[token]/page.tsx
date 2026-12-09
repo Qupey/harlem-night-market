@@ -85,7 +85,11 @@ async function PayDetails({ params }: { params: PageProps<"/pay/[token]">["param
           </tr>
         </tfoot>
       </table>
-      {stripeConfigured() ? (
+      {amountDueCents(app) === 0 ? (
+        <p className="mt-8 rounded-lg border border-teal bg-teal/10 px-4 py-3 text-sm text-cream">
+          There&apos;s no fee to pay for your space. The organizers will confirm your booking with you directly.
+        </p>
+      ) : stripeConfigured() ? (
         <form action={startCheckoutAction} className="mt-8">
           <input type="hidden" name="token" value={token} />
           <button type="submit" className="btn-primary w-full justify-center py-3 text-lg">

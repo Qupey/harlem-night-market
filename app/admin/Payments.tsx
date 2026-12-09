@@ -1,4 +1,5 @@
 import { paysHotFoodRate } from "@/lib/selection";
+import { FeeOverride } from "./FeeOverride";
 import {
   amountDueCents,
   canBeInvited,
@@ -6,6 +7,8 @@ import {
   dollars,
   emailConfigured,
   feePerDateCents,
+  hasCustomFee,
+  standardFeeCents,
   missingSettings,
   payLink,
   paymentState,
@@ -140,12 +143,23 @@ export function PaymentPanel(props: FormProps) {
             ? "Assign market dates to set the fee."
             : `${fee} × ${dates.length} date${dates.length === 1 ? "" : "s"} = `}
           {dates.length > 0 && <strong className="text-orange">{dollars(amountDueCents(a))}</strong>}
-          {paysHotFoodRate(a.marketCategory) && (
-            <span className="text-muted"> ({a.marketCategory === "Food Truck" ? "food truck" : "hot food"} rate)</span>
+          {hasCustomFee(a) ? (
+            <span className="text-gold"> (custom fee)</span>
+          ) : (
+            paysHotFoodRate(a.marketCategory) && (
+              <span className="text-muted"> ({a.marketCategory === "Food Truck" ? "food truck" : "hot food"} rate)</span>
+            )
           )}
         </span>
         <PaymentBadge app={a} />
       </div>
+      <FeeOverride
+        key={String(a.feeOverrideCents ?? "std")}
+        id={a.id}
+        standardCents={standardFeeCents(a.marketCategory)}
+        overrideCents={hasCustomFee(a) ? (a.feeOverrideCents as number) : null}
+        dates={dates.length}
+      />
 
       <ul className="space-y-0.5 text-muted">
         {a.invitedAt && <li>Invite sent {when(a.invitedAt)}</li>}

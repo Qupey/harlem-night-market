@@ -182,6 +182,7 @@ type Row = {
   invited_dates?: string[] | null; // added with add-invited-dates.sql
   refunded_cents?: number | null;
   refunded_at?: string | null;
+  fee_override_cents?: number | null; // added with add-fee-override.sql
   submitted_at: string;
   vendor_date_preferences: { event_date: string; rank: number }[];
   // One-to-one, so PostgREST returns an object (or null); accept an array too.
@@ -244,6 +245,7 @@ function toStored(r: Row): StoredApplication {
     invitedDates: r.invited_dates ?? null,
     refundedCents: r.refunded_cents ?? null,
     refundedAt: r.refunded_at ?? null,
+    feeOverrideCents: r.fee_override_cents ?? null,
     submittedAt: r.submitted_at,
     contactName: r.contact_name,
     businessName: r.business_name,
@@ -397,6 +399,7 @@ const PAYMENT_COLUMNS: Record<keyof PaymentFields, string> = {
   invitedDates: "invited_dates",
   refundedCents: "refunded_cents",
   refundedAt: "refunded_at",
+  feeOverrideCents: "fee_override_cents",
 };
 
 async function updatePayment(applicationId: string, fields: Partial<PaymentFields>): Promise<SelectionResult> {

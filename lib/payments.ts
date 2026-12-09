@@ -17,8 +17,11 @@ export const REFUND_POLICY =
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Charged per assigned market date; set on the server only, never from the browser.
+// The standard fee for the vendor's category, unless an admin set a custom fee for them.
+export const standardFeeCents = (category: string | undefined) => (paysHotFoodRate(category) ? HOT_FOOD_FEE_CENTS : STANDARD_FEE_CENTS);
+export const hasCustomFee = (a: Pick<StoredApplication, "feeOverrideCents">) => typeof a.feeOverrideCents === "number";
 export const feePerDateCents = (a: StoredApplication) =>
-  paysHotFoodRate(a.marketCategory) ? HOT_FOOD_FEE_CENTS : STANDARD_FEE_CENTS;
+  hasCustomFee(a) ? (a.feeOverrideCents as number) : standardFeeCents(a.marketCategory);
 
 export const amountDueCents = (a: StoredApplication) => feePerDateCents(a) * (a.assignedDates ?? []).length;
 
