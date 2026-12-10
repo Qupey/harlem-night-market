@@ -6,7 +6,7 @@
 // in it the vendor fills the whole container.
 
 export const MAP_W = 1000;
-export const MAP_H = 1720;
+export const MAP_H = 1786;
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -51,14 +51,17 @@ const STREET_112: MapUnit[] = [
   { kind: "truck", x: 465, y: 1005, w: 115, h: 120, spaces: [24], area: "Food truck only" },
 ];
 
-// --- Urban Garden Center (inside, below 112th Street), 8 spaces in two rows of four ---
-const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
+// --- Urban Garden Center (inside, below 112th Street), 12 spaces in three rows of four ---
+// #25-#32 first; #43-#46 were added later (Dec 2026) as a third row, numbered after the rest
+// of the map so vendors already placed keep their spaces.
+const UGC_SPACES = [25, 26, 27, 28, 29, 30, 31, 32, 43, 44, 45, 46];
+const UGC: MapUnit[] = UGC_SPACES.map((space, i) => ({
   kind: "tent" as const,
   x: 40 + (i % 4) * 133,
   y: 1254 + Math.floor(i / 4) * 66,
   w: 125,
   h: 60,
-  spaces: [25 + i],
+  spaces: [space],
   area: "Urban Garden Center",
 }));
 
@@ -66,7 +69,7 @@ const UGC: MapUnit[] = Array.from({ length: 8 }, (_, i) => ({
 const STREET_111: MapUnit[] = Array.from({ length: 10 }, (_, i) => ({
   kind: "tent" as const,
   x: 20 + (i % 5) * 112,
-  y: 1475 + Math.floor(i / 5) * 140, // two rows of five, with a wide gap between them
+  y: 1541 + Math.floor(i / 5) * 140, // two rows of five, with a wide gap between them
   w: 104,
   h: 80,
   spaces: [33 + i],
@@ -77,7 +80,7 @@ export const MAP_UNITS: MapUnit[] = [...LOT2, ...STREET_112, ...UGC, ...STREET_1
 
 export const MAP_AREAS: MapArea[] = [
   { x: 20, y: 20, w: 560, h: 780 }, // Lot 2 fence
-  { x: 20, y: 1185, w: 560, h: 205, title: "Urban Garden Center" }, // 111th St, inside
+  { x: 20, y: 1185, w: 560, h: 271, title: "Urban Garden Center" }, // 111th St, inside
   { x: 620, y: 300, w: 360, h: 520, title: "La Marqueta", subtitle: "Year-round vendors" },
 ];
 
@@ -90,7 +93,7 @@ export const MAP_LABELS: MapLabel[] = [
   { kind: "heading", text: "112th Street", x: 20, y: 835, w: 300, h: 34 },
   { kind: "entrance", text: "Entrance · Giving Tree", x: 330, y: 1171, w: 240, h: 28 },
   { kind: "heading", text: "115th & Park Ave", x: 620, y: 250, w: 360, h: 45 },
-  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1425, w: 500, h: 30 },
+  { kind: "heading", text: "111th Street · Artist tents", x: 20, y: 1491, w: 500, h: 30 },
 ];
 
 // Where the logo and "December 5 Vendor Map" title go.

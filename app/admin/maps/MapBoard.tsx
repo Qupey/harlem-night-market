@@ -309,7 +309,7 @@ export function MapBoard({
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] print:mt-0 print:block">
         {/* The map */}
-        <div className="mx-auto w-full max-w-[60rem] print:max-w-[5.95in]">
+        <div className="mx-auto w-full max-w-[60rem] print:max-w-[5.75in]">
           <div
             className="relative w-full rounded-xl border border-line bg-navy-deep/30 [container-type:inline-size] print:rounded-none print:border-0 print:bg-white"
             style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
