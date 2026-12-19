@@ -106,3 +106,29 @@ export async function recordPayment(
 // What a payment covers: the amount paid plus any promotion code discount.
 export const coveredCents = (a: Pick<StoredApplication, "amountPaidCents" | "amountDiscountCents">) =>
   (a.amountPaidCents ?? 0) + (a.amountDiscountCents ?? 0);
+
+// --- Balance due ---------------------------------------------------------------
+
+// A paid vendor booked on more dates than their payment covers (dates added after they paid):
+// what's left to pay, after refunds already made. Zero for unpaid vendors (they use the invite).
+export const balanceDueCents = (a: StoredApplication) =>
+  a.paid ? Math.max(0, amountDueCents(a) - (coveredCents(a) - (a.refundedCents ?? 0))) : 0;
+
+// Accepted, paid, and still owes for added dates: can be sent a balance due email / can pay it.
+export const canPayBalance = (a: StoredApplication) =>
+  a.status === "accepted" && (a.assignedDates ?? []).length > 0 && balanceDueCents(a) > 0;
+
+// Adds a balance payment to what the vendor has paid. coveredBefore is what their payments covered
+// when the checkout started: if that has changed, this payment was already recorded (the webhook
+// and the success page can both report it), so later calls do nothing. Returns true only the first time.
+export async function recordBalancePayment(
+  a: StoredApplication,
+  p: { amountCents: number; discountCents?: number; coveredBefore: number },
+): Promise<boolean> {
+  if (!a.paid || coveredCents(a) !== p.coveredBefore) return false;
+  const result = await updatePayment(a.id, { amountPaidCents: (a.amountPaidCents ?? 0) + p.amountCents });
+  if (result.ok && p.discountCents) {
+    await updatePayment(a.id, { amountDiscountCents: (a.amountDiscountCents ?? 0) + p.discountCents });
+  }
+  return result.ok;
+}

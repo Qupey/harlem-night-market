@@ -2,8 +2,9 @@ import { paysHotFoodRate } from "@/lib/selection";
 import { FeeOverride } from "./FeeOverride";
 import {
   amountDueCents,
+  balanceDueCents,
   canBeInvited,
-  coveredCents,
+  canPayBalance,
   dollars,
   emailConfigured,
   feePerDateCents,
@@ -20,7 +21,9 @@ import type { StoredApplication } from "@/lib/store";
 import { getEvent } from "@/lib/events";
 import {
   createPayLinkAction,
+  markBalancePaidAction,
   markPaidAction,
+  sendBalanceDueAction,
   markRefundedAction,
   markUnpaidAction,
   sendDeclineEmailAction,
@@ -58,6 +61,7 @@ export function PaymentBadge({ app }: { app: StoredApplication }) {
       </span>
       {datesChangedSinceInvite(app) && <span className={flag}>Dates changed since invite</span>}
       {refundOwed(app) > 0 && <span className={flag}>Refund owed {dollars(refundOwed(app))}</span>}
+      {balanceDueCents(app) > 0 && <span className={flag}>Balance due {dollars(balanceDueCents(app))}</span>}
     </>
   );
 }
@@ -169,8 +173,8 @@ export function PaymentPanel(props: FormProps) {
             Paid {a.amountPaidCents ? dollars(a.amountPaidCents) : ""}
             {a.amountDiscountCents ? ` (discount ${dollars(a.amountDiscountCents)})` : ""}
             {a.paidAt && ` on ${when(a.paidAt)}`} · {a.paymentMethod === "stripe" ? "online (Stripe)" : a.paymentMethod}
-            {a.paid && a.amountPaidCents != null && coveredCents(a) < amountDueCents(a) && (
-              <span className="text-pink"> · dates added since: {dollars(amountDueCents(a) - coveredCents(a))} more due</span>
+            {balanceDueCents(a) > 0 && (
+              <span className="text-pink"> · dates added since: {dollars(balanceDueCents(a))} more due</span>
             )}
           </li>
         )}
@@ -198,7 +202,7 @@ export function PaymentPanel(props: FormProps) {
             {a.refundedAt && ` on ${when(a.refundedAt)}`}
           </li>
         )}
-        {a.inviteToken && !a.paid && (
+        {a.inviteToken && (!a.paid || canPayBalance(a)) && (
           <li>
             Payment link:{" "}
             <a className="break-all underline" href={payLink(a.inviteToken)} target="_blank" rel="noreferrer">
@@ -244,6 +248,43 @@ export function PaymentPanel(props: FormProps) {
               </button>
             </form>
           </details>
+        )}
+        {canPayBalance(a) && (
+          <details className="group">
+            <summary className="btn-primary cursor-pointer list-none px-4 py-1.5 text-sm" aria-disabled={!email}>
+              Send balance due ({dollars(balanceDueCents(a))})
+            </summary>
+            <form action={sendBalanceDueAction} className="mt-2 rounded-lg border border-gold bg-gold/10 px-3 py-2 text-gold">
+              <Hidden {...props} />
+              <p>
+                Email {a.businessName} an updated invoice for {shortDates(a, dates)}: total {dollars(amountDueCents(a))}, balance
+                due {dollars(balanceDueCents(a))}?
+              </p>
+              <button type="submit" className="btn-primary mt-2 px-4 py-1.5 text-sm disabled:opacity-40" disabled={!email} title={noEmail}>
+                Yes, send it
+              </button>
+            </form>
+          </details>
+        )}
+        {canPayBalance(a) && (
+          <form action={markBalancePaidAction} className="flex flex-wrap items-end gap-2">
+            <Hidden {...props} />
+            <label className="block">
+              <span className="field-label">Balance paid outside Stripe</span>
+              <select name="method" defaultValue="cash" className="field-input py-1.5">
+                <option value="cash">Cash</option>
+                <option value="zelle">Zelle</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="field-label">Amount</span>
+              <input name="amount" inputMode="decimal" defaultValue={(balanceDueCents(a) / 100).toString()} className="field-input w-24 py-1.5" />
+            </label>
+            <button type="submit" className={btn}>
+              Record balance paid
+            </button>
+          </form>
         )}
         {refundOwed(a) > 0 && (
           <form action={markRefundedAction}>

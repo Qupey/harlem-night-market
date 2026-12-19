@@ -3,6 +3,8 @@ import { getEvent } from "./events";
 import {
   amountDueCents,
   assignedDateLabels,
+  balanceDueCents,
+  coveredCents,
   dollars,
   feePerDateCents,
   HOT_FOOD_FEE_CENTS,
@@ -246,5 +248,30 @@ export function receiptEmail(a: StoredApplication, amountCents: number, discount
     "We'll be in touch with load-in times and setup details before the market.",
     REFUND_POLICY,
     signoff,
+  ]);
+}
+
+// For a paid vendor who was booked on more dates after paying: their dates, what they've paid and
+// the balance, with a button to pay it on their usual payment page.
+export function balanceDueEmail(a: StoredApplication): Email {
+  const balance = dollars(balanceDueCents(a));
+  const paidSoFar = coveredCents(a) - (a.refundedCents ?? 0);
+  return compose("Balance due for your Harlem Night Market dates", [
+    `Hi ${a.contactName},`,
+    `Thank you for being part of the Harlem Night Market! ${a.businessName} was booked for more dates after your first payment, so here is your updated invoice.`,
+    { heading: "Your market dates" },
+    feeLines(a),
+    {
+      lines: [
+        `Total for ${(a.assignedDates ?? []).length} ${(a.assignedDates ?? []).length === 1 ? "date" : "dates"}: ${dollars(amountDueCents(a))}`,
+        `Already paid: ${dollars(paidSoFar)}`,
+        `Balance due: ${balance}`,
+      ],
+    },
+    { button: `Pay ${balance} balance`, href: payLink(a.inviteToken!) },
+    "If you have any questions about this invoice, just reply to this email.",
+    { lines: ["Take care,", "Carey (+ Tony)"] },
+    { lines: ["Carey King", "Director, Uptown Grand Central", "Email: carey@uptowngrandcentral.org", "Phone: 212-457-1254"] },
+    { lines: ["Tony Rahsaan", "Founder, TBo Harlem", "e. tony@tbo.media", "p. 917.406.6496"] },
   ]);
 }

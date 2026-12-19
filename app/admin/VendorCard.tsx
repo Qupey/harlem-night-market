@@ -243,6 +243,9 @@ export function SavedNotice({ saved }: { saved?: string }) {
     "payments-missing": ["Not saved: run supabase/add-payments.sql in the Supabase SQL Editor first.", false],
     "updated-invite-sent": ["Updated invite sent. Their 10-day deadline starts again today.", true],
     refunded: ["Refund recorded.", true],
+    "balance-sent": ["Balance due email sent.", true],
+    "balance-paid": ["Balance payment recorded.", true],
+    "balance-none": ["No balance is due for this vendor.", false],
     "refund-none": ["No refund is owed for this vendor.", false],
     "refunds-missing": ["Not saved: run supabase/add-invited-dates.sql in the Supabase SQL Editor first.", false],
   };

@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { receiptEmail, sendEmail } from "./email";
-import { recordPayment } from "./payments";
+import { recordBalancePayment, recordPayment } from "./payments";
 import { listApplications } from "./store";
 
 // Records a finished Stripe Checkout payment against the vendor it was for. Used by the
@@ -17,7 +17,12 @@ export async function confirmCheckoutSession(session: Stripe.Checkout.Session): 
   const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
   const amountCents = session.amount_total ?? 0;
   const discountCents = session.total_details?.amount_discount ?? 0;
-  const first = await recordPayment(app, { amountCents, discountCents, paymentId: paymentIntent ?? session.id, method: "stripe" });
+  // A balance payment (dates added after the vendor paid) adds to what they've paid.
+  const coveredBefore = Number(session.metadata?.covered_before);
+  const first =
+    session.metadata?.kind === "balance"
+      ? Number.isFinite(coveredBefore) && (await recordBalancePayment(app, { amountCents, discountCents, coveredBefore }))
+      : await recordPayment(app, { amountCents, discountCents, paymentId: paymentIntent ?? session.id, method: "stripe" });
   if (first) await sendEmail(app.email, receiptEmail(app, amountCents, discountCents));
   return true;
 }

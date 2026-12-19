@@ -5,8 +5,17 @@ import { adminForAction, audit } from "@/lib/admin-auth";
 import { getEvent } from "@/lib/events";
 import { MARKET_CATEGORIES, STATUS_LABELS } from "@/lib/selection";
 import { declineEmail, reminderEmail, sendEmail } from "@/lib/email";
-import { sendInvite } from "@/lib/invites";
-import { amountDueCents, assignedDateLabels, canBeInvited, dollars, feePerDateCents, newInviteToken } from "@/lib/payments";
+import { sendBalanceDue, sendInvite } from "@/lib/invites";
+import {
+  amountDueCents,
+  assignedDateLabels,
+  balanceDueCents,
+  canBeInvited,
+  canPayBalance,
+  dollars,
+  feePerDateCents,
+  newInviteToken,
+} from "@/lib/payments";
 import { refundOwedCents } from "@/lib/refunds";
 import {
   deleteApplication,
@@ -111,6 +120,31 @@ export async function sendUpdatedInviteAction(form: FormData) {
   if (!result.sent) backTo(form, "email-failed", a.id);
   await audit(admin, "Sent an updated invite", `${a.businessName}: ${assignedDateLabels(a).join(", ")} (${dollars(amountDueCents(a))})`);
   backTo(form, "updated-invite-sent", a.id);
+}
+
+// For a paid vendor booked on more dates since: emails them the balance with their payment link.
+export async function sendBalanceDueAction(form: FormData) {
+  const admin = await requireAdmin();
+  const a = await findApp(form);
+  if (!canPayBalance(a)) backTo(form, "balance-none", a.id);
+  const result = await sendBalanceDue(a);
+  if (result.columnsMissing) backTo(form, "payments-missing", a.id);
+  if (!result.sent) backTo(form, "email-failed", a.id);
+  await audit(admin, "Sent a balance due email", `${a.businessName}: ${dollars(balanceDueCents(a))}`);
+  backTo(form, "balance-sent", a.id);
+}
+
+// A balance paid outside Stripe (cash, Zelle...): adds it to what the vendor has paid.
+export async function markBalancePaidAction(form: FormData) {
+  const admin = await requireAdmin();
+  const a = await findApp(form);
+  if (!canPayBalance(a)) backTo(form, "balance-none", a.id);
+  const method = ["cash", "zelle", "other"].includes(String(form.get("method"))) ? String(form.get("method")) : "other";
+  const typed = Math.round(Number(String(form.get("amount") ?? "").replace(/[$,\s]/g, "")) * 100);
+  const amountCents = Number.isFinite(typed) && typed > 0 ? typed : balanceDueCents(a);
+  await updatePayment(a.id, { amountPaidCents: (a.amountPaidCents ?? 0) + amountCents });
+  await audit(admin, "Recorded a balance payment", `${a.businessName}: ${dollars(amountCents)} (${method})`);
+  backTo(form, "balance-paid", a.id);
 }
 
 // Records a refund made in Stripe (or paid back by hand) for dates a paid vendor dropped.

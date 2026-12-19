@@ -163,16 +163,17 @@ export function Board({
   };
 
   // Resolves to the error text, or null once the email has gone. The server looks up the address.
-  const sendInvite = async (id: string, updated = false): Promise<string | null> => {
+  const sendInvite = async (id: string, mode: InviteMode = "invite"): Promise<string | null> => {
     try {
       const res = await fetch("/api/admin/board/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, updated }),
+        body: JSON.stringify({ id, updated: mode === "updated", balance: mode === "balance" }),
         cache: "no-store",
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) return body?.error ?? "The invite didn't send.";
+      if (mode === "balance") return null; // the balance email doesn't change the invite state
       setVendors((vs) =>
         vs.map((v) =>
           v.id === id
@@ -479,7 +480,7 @@ export function Board({
           key={editingVendor.id}
           vendor={editingVendor}
           fees={fees}
-          onSendInvite={(updated) => sendInvite(editingVendor.id, updated)}
+          onSendInvite={(mode) => sendInvite(editingVendor.id, mode)}
           dates={dates.filter((d) => editingVendor.eventDates.includes(d.id))}
           vendors={vendors}
           spaces={spacesMissing ? null : spaces}
@@ -619,6 +620,15 @@ function paymentMismatch(v: BoardVendor, fees: Fees): string | null {
 }
 
 const datesChanged = (v: BoardVendor) => datesChangedSinceInvite({ ...v, paid: v.paymentState === "paid" });
+
+// Which payment email to send from the board popup.
+type InviteMode = "invite" | "updated" | "balance";
+
+// A paid vendor booked on more dates than they paid for: what's left (same rule as lib/payments.ts).
+const boardBalanceDue = (v: BoardVendor, fees: Fees) =>
+  v.paymentState === "paid" && v.status === "accepted"
+    ? Math.max(0, feeFor(v, fees) * v.assignedDates.length - ((v.amountPaidCents ?? 0) + v.amountDiscountCents - v.refundedCents))
+    : 0;
 
 const boardRefundOwed = (v: BoardVendor, fees: Fees) =>
   refundOwedCents({
@@ -777,11 +787,11 @@ function PaymentSection({
   dates: MarketDate[];
   fees: Fees;
   unsaved: boolean; // dates or category edited in the panel but not saved yet
-  onSendInvite: (updated: boolean) => Promise<string | null>;
+  onSendInvite: (mode: InviteMode) => Promise<string | null>;
   onFee: (cents: number | null) => void;
 }) {
   // Which email the confirm box is for: a first invite or resend, or an updated invite (new dates).
-  const [confirming, setConfirming] = useState<"invite" | "updated" | null>(null);
+  const [confirming, setConfirming] = useState<InviteMode | null>(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -790,6 +800,7 @@ function PaymentSection({
   const total = perDate * booked.length;
   const changed = !unsaved && datesChanged(v);
   const refundOwed = boardRefundOwed(v, fees);
+  const balanceDue = unsaved ? 0 : boardBalanceDue(v, fees);
   const invited = v.invitedAt ? new Date(v.invitedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   const stateText =
     v.paymentState === "paid"
@@ -808,12 +819,13 @@ function PaymentSection({
         : "";
 
   const send = async () => {
-    const updated = confirming === "updated";
+    const mode = confirming ?? "invite";
     setSending(true);
-    const error = await onSendInvite(updated);
+    const error = await onSendInvite(mode);
     setSending(false);
     setConfirming(null);
-    setResult(error ? { ok: false, text: error } : { ok: true, text: `${updated ? "Updated invite" : "Invite"} sent to ${v.name}.` });
+    const what = mode === "balance" ? "Balance due email" : mode === "updated" ? "Updated invite" : "Invite";
+    setResult(error ? { ok: false, text: error } : { ok: true, text: `${what} sent to ${v.name}.` });
   };
 
   return (
@@ -859,6 +871,37 @@ function PaymentSection({
           {v.refundedAt && ` on ${new Date(v.refundedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
         </p>
       )}
+      {balanceDue > 0 &&
+        (confirming === "balance" ? (
+          <div className="mt-2 rounded-lg border border-gold bg-gold/10 px-3 py-2 text-sm text-gold">
+            <p>
+              Email {v.name} an updated invoice for {booked.map((d) => d.short).join(", ")}: total {dollars(total)}, balance due{" "}
+              {dollars(balanceDue)}?
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={send} disabled={sending} className="btn-primary px-4 py-1.5 text-sm disabled:opacity-40">
+                {sending ? "Sending..." : "Yes, send it"}
+              </button>
+              <button type="button" onClick={() => setConfirming(null)} disabled={sending} className="px-3 py-1.5 text-sm text-muted hover:text-cream">
+                Not now
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2">
+            <p className="text-sm font-semibold text-pink">Balance due: {dollars(balanceDue)} for dates added after they paid.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setResult(null);
+                setConfirming("balance");
+              }}
+              className="btn-primary mt-1 px-4 py-1.5 text-sm"
+            >
+              Send balance due
+            </button>
+          </div>
+        ))}
       {v.paymentState !== "paid" &&
         (confirming ? (
           <div className="mt-2 rounded-lg border border-gold bg-gold/10 px-3 py-2 text-sm text-gold">
@@ -929,7 +972,7 @@ function EditPanel({
 }: {
   vendor: BoardVendor;
   fees: Fees;
-  onSendInvite: (updated: boolean) => Promise<string | null>;
+  onSendInvite: (mode: InviteMode) => Promise<string | null>;
   dates: MarketDate[];
   vendors: BoardVendor[];
   spaces: Spaces | null; // null: the market_spaces table doesn't exist yet
