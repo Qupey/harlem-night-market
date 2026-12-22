@@ -17,7 +17,9 @@ import {
   SURVEY_DATES,
   TAKEAWAY_RATINGS,
   TRANSACTIONS,
+  VENDOR_TYPES,
   VOLUME,
+  isFoodVendor,
   type SurveyAnswers,
 } from "@/lib/survey";
 
@@ -26,6 +28,8 @@ type Answers = Omit<SurveyAnswers, "entertainment"> & { entertainment: number | 
 const EMPTY: Answers = {
   email: "",
   name: "",
+  vendorTypes: [],
+  vendorTypeOther: "",
   dates: [],
   sales: {},
   transactions: [],
@@ -93,9 +97,10 @@ export function SurveyForm() {
       return next;
     });
   };
-  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees" | "soldOut", v: string) =>
+  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees" | "soldOut" | "vendorTypes", v: string) =>
     set(k, (a[k] as string[]).includes(v) ? (a[k] as string[]).filter((x) => x !== v) : [...(a[k] as string[]), v]);
 
+  const food = isFoodVendor(a.vendorTypes);
   const attended = SURVEY_DATES.filter((d) => a.dates.includes(d.id));
 
   // Required answers for each step, checked before moving on (the server checks everything again).
@@ -104,6 +109,7 @@ export function SurveyForm() {
     if (s === 0) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())) e.email = "Enter a valid email address";
       if (!a.name.trim()) e.name = "Enter your name or business name";
+      if (a.vendorTypes.length === 0) e.vendorTypes = "Choose at least one";
       if (a.dates.length === 0) e.dates = "Choose at least one date";
     }
     if (s === 1) for (const d of attended) if (!a.sales[d.id]?.amount?.trim()) e[`sales.${d.id}.amount`] = "Enter your sales for this date (or N/A)";
@@ -224,6 +230,15 @@ export function SurveyForm() {
               <Field label="Name (you or your business)" required error={errors.name}>
                 <input value={a.name} onChange={(e) => set("name", e.target.value)} autoComplete="organization" className="field-input" />
               </Field>
+            </Card>
+            <Card>
+              <Question label="What type of vendor are you? (Select all that apply)" required error={errors.vendorTypes} />
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {VENDOR_TYPES.map((t) => (
+                  <Check key={t} label={t} checked={a.vendorTypes.includes(t)} onChange={() => toggle("vendorTypes", t)} />
+                ))}
+              </div>
+              {a.vendorTypes.includes("Other") && <OtherText value={a.vendorTypeOther} onChange={(v) => set("vendorTypeOther", v)} />}
             </Card>
             <Card>
               <Question label="What dates did you participate in the Harlem Night Market?" required error={errors.dates} />
@@ -481,42 +496,44 @@ export function SurveyForm() {
         {step === 6 && (
           <>
             <Section title="Pricing" />
-            <Card>
-              <p className="text-sm leading-relaxed text-cream sm:text-base">
-                These questions are mostly for food vendors. If you don&rsquo;t sell food, answer what fits your products, or skip
-                ahead with Continue.
-              </p>
-            </Card>
-            <Card>
-              <Question label="What do you think about us setting a stricter $8–$14 price point for one menu item, so more people can afford to try more vendors?" />
-              <p className="mt-2 text-sm text-muted">
-                We are not asking you to sell an $18 dish for $8. We are asking that you have a smaller portioned dish that meets our
-                price point targets. You can even charge a higher price per portion than on an $18 dish.
-              </p>
-              <Radios name="pricePoint" options={PRICE_POINT} value={a.pricePoint} onChange={(v) => set("pricePoint", v)} />
-            </Card>
-            <Card>
-              <Field label="How many items did you have on your menu?">
-                <input inputMode="numeric" value={a.menuItems} onChange={(e) => set("menuItems", e.target.value)} maxLength={60} className="field-input max-w-xs" />
-              </Field>
-            </Card>
+            {food && (
+              <>
+              <Card>
+                <Question label="What do you think about us setting a stricter $8–$14 price point for one menu item, so more people can afford to try more vendors?" />
+                <p className="mt-2 text-sm text-muted">
+                  We are not asking you to sell an $18 dish for $8. We are asking that you have a smaller portioned dish that meets our
+                  price point targets. You can even charge a higher price per portion than on an $18 dish.
+                </p>
+                <Radios name="pricePoint" options={PRICE_POINT} value={a.pricePoint} onChange={(v) => set("pricePoint", v)} />
+              </Card>
+              <Card>
+                <Field label="How many items did you have on your menu?">
+                  <input inputMode="numeric" value={a.menuItems} onChange={(e) => set("menuItems", e.target.value)} maxLength={60} className="field-input max-w-xs" />
+                </Field>
+              </Card>
+              </>
+            )}
             <Card>
               <Field label="What was your best selling item?">
                 <input value={a.bestSeller} onChange={(e) => set("bestSeller", e.target.value)} maxLength={300} className="field-input" />
               </Field>
             </Card>
-            <Card>
-              <Question label="So more people can afford to try more vendors, we are exploring a $5 Foodie Pass. Would you be able to create an offering that fits within this price point as one of your menu items?" />
-              <p className="mt-2 text-sm text-muted">
-                As above, we are not asking you to sell an $18 dish for $5. We are asking that you have a smaller portioned dish that
-                meets our price point target.
-              </p>
-              <Radios name="foodiePass" options={FOODIE_PASS} value={a.foodiePass} onChange={(v) => set("foodiePass", v)} />
-            </Card>
-            <Card>
-              <Question label="In terms of preparation for this event, would you say you:" />
-              <Radios name="preparation" options={PREPARATION} value={a.preparation} onChange={(v) => set("preparation", v)} />
-            </Card>
+            {food && (
+              <>
+              <Card>
+                <Question label="So more people can afford to try more vendors, we are exploring a $5 Foodie Pass. Would you be able to create an offering that fits within this price point as one of your menu items?" />
+                <p className="mt-2 text-sm text-muted">
+                  As above, we are not asking you to sell an $18 dish for $5. We are asking that you have a smaller portioned dish that
+                  meets our price point target.
+                </p>
+                <Radios name="foodiePass" options={FOODIE_PASS} value={a.foodiePass} onChange={(v) => set("foodiePass", v)} />
+              </Card>
+              <Card>
+                <Question label="In terms of preparation for this event, would you say you:" />
+                <Radios name="preparation" options={PREPARATION} value={a.preparation} onChange={(v) => set("preparation", v)} />
+              </Card>
+              </>
+            )}
             <Card>
               <Question label="Lots of vendors sell out during the market. If you sold out, when did you sell out?" />
               <p className="mt-1 text-sm text-muted">Select all that apply, if it was different on different dates.</p>

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { events } from "./events";
+import { CATEGORIES, isFoodVendor } from "./schema";
+
+export { CATEGORIES as VENDOR_TYPES, isFoodVendor };
 
 // The post-market vendor survey (/survey): questions, choices and validation. Shared by the
 // public form, the submit API and the admin results page. Edit the lists here to change the survey.
@@ -94,14 +97,12 @@ export const PRICE_POINT = [
   { value: "yes", label: "Yes, I could do that" },
   { value: "maybe", label: "Maybe, I'd like to learn more" },
   { value: "no", label: "No" },
-  { value: "na", label: "Doesn't apply to me (I don't sell food)" },
 ] as const;
 
 export const FOODIE_PASS = [
   { value: "yes", label: "Yes, I could create a $5 offering" },
   { value: "maybe", label: "Maybe, I'd like to learn more" },
   { value: "no", label: "No" },
-  { value: "na", label: "Doesn't apply to me (I don't sell food)" },
 ] as const;
 
 export const PREPARATION = [
@@ -138,6 +139,8 @@ export const surveySchema = z
   .object({
     email: z.email("Enter a valid email address").max(254),
     name: required("Enter your name or business name", 200),
+    vendorTypes: z.array(z.enum(CATEGORIES)).min(1, "Choose at least one"),
+    vendorTypeOther: text(200),
     dates: z.array(z.enum(dateIds)).min(1, "Choose at least one date"),
     sales: z.record(z.string(), z.object({ amount: text(60), rating })).optional().default({}),
     transactions: z.array(z.enum(TRANSACTIONS)).optional().default([]),
@@ -194,6 +197,8 @@ export type SurveyAnswers = z.infer<typeof surveySchema>;
 
 // Answers saved before a question was added don't have it; fill in blanks so admin and exports can read them.
 export const NEW_ANSWER_DEFAULTS: Partial<SurveyAnswers> = {
+  vendorTypes: [],
+  vendorTypeOther: "",
   ratings: {},
   ratingsComments: "",
   feeCompare: null,

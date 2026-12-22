@@ -1,5 +1,5 @@
 import { listApplications } from "@/lib/store";
-import { SURVEY_KEY, surveySchema } from "@/lib/survey";
+import { isFoodVendor, SURVEY_KEY, surveySchema } from "@/lib/survey";
 import { isSurveyOpen, saveSurveyResponse, SurveyTableMissing } from "@/lib/survey-store";
 
 // Receives the vendor survey: POST { answers, hnm_ref, startedAt }. Refused while the survey is closed.
@@ -28,6 +28,13 @@ export async function POST(request: Request) {
   const answers = parsed.data;
   // Only keep sales and music answers for the dates they were there.
   answers.sales = Object.fromEntries(Object.entries(answers.sales).filter(([d]) => answers.dates.includes(d)));
+  // Food-only pricing questions are only shown to food vendors.
+  if (!isFoodVendor(answers.vendorTypes)) {
+    answers.pricePoint = null;
+    answers.menuItems = "";
+    answers.foodiePass = null;
+    answers.preparation = null;
+  }
 
   const email = answers.email.trim().toLowerCase();
   const app = (await listApplications()).find((a) => a.email.trim().toLowerCase() === email);

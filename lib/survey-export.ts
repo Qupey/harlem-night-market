@@ -29,6 +29,7 @@ export function surveyColumns(): { header: string; value: (r: SurveyResponse) =>
     { header: "Submitted", value: (r) => new Date(r.submittedAt).toLocaleString("en-US", { timeZone: "America/New_York" }) },
     { header: "Name", value: (r) => r.name },
     { header: "Email", value: (r) => r.email },
+    { header: "Vendor type", value: (r) => [...(r.answers.vendorTypes ?? []), r.answers.vendorTypeOther].filter(Boolean).join(", ") },
     { header: "Dates", value: (r) => SURVEY_DATES.filter((d) => r.answers.dates.includes(d.id)).map((d) => short(d.label)).join(", ") },
     ...SURVEY_DATES.flatMap((d) => [
       { header: `Sales ${short(d.label)}`, value: (r: SurveyResponse) => r.answers.sales[d.id]?.amount ?? "" },
