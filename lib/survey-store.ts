@@ -4,7 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { AdminTablesMissing, findOne, upsert } from "./admin-db";
-import type { SurveyAnswers, SurveyResponse } from "./survey";
+import { NEW_ANSWER_DEFAULTS, type SurveyAnswers, type SurveyResponse } from "./survey";
 
 // Vendor survey storage: the vendor_survey_responses table (supabase/add-vendor-survey.sql), or
 // ./data/survey-responses.json without Supabase. One response per email per survey: sending
@@ -52,7 +52,7 @@ const fromRow = (r: Row): SurveyResponse => ({
   email: r.email,
   name: r.name,
   applicationId: r.application_id,
-  answers: r.answers,
+  answers: { ...NEW_ANSWER_DEFAULTS, ...r.answers } as SurveyAnswers,
   submittedAt: r.submitted_at,
 });
 

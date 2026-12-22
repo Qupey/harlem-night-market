@@ -60,6 +60,65 @@ export const AGAIN = [
   { value: "no", label: "No." },
 ] as const;
 
+// Takeaways: each rated 1-10, the same scale as the other pages.
+export const TAKEAWAY_RATINGS = [
+  { key: "organization", label: "Organization" },
+  { key: "communication", label: "Communication" },
+  { key: "execution", label: "Execution" },
+  { key: "marketing", label: "Marketing & Promotion" },
+] as const;
+
+export const FEE_COMPARE = [
+  { value: "much-lower", label: "Much lower than other markets" },
+  { value: "lower", label: "Somewhat lower" },
+  { value: "same", label: "About the same" },
+  { value: "higher", label: "Somewhat higher" },
+  { value: "much-higher", label: "Much higher than other markets" },
+  { value: "none", label: "I don't vend at other markets" },
+] as const;
+
+export const FEE_SALES = [
+  { value: "small", label: "The fee was small compared to my sales" },
+  { value: "fair", label: "The fee was fair for my sales" },
+  { value: "high", label: "The fee was high compared to my sales" },
+  { value: "not-covered", label: "My sales didn't cover the fee" },
+] as const;
+
+export const FEE_WILLING = [
+  { value: "35-50", label: "$35–50" },
+  { value: "50-75", label: "$50–75" },
+  { value: "75-100", label: "$75–100" },
+] as const;
+
+export const PRICE_POINT = [
+  { value: "yes", label: "Yes, I could do that" },
+  { value: "maybe", label: "Maybe, I'd like to learn more" },
+  { value: "no", label: "No" },
+  { value: "na", label: "Doesn't apply to me (I don't sell food)" },
+] as const;
+
+export const FOODIE_PASS = [
+  { value: "yes", label: "Yes, I could create a $5 offering" },
+  { value: "maybe", label: "Maybe, I'd like to learn more" },
+  { value: "no", label: "No" },
+  { value: "na", label: "Doesn't apply to me (I don't sell food)" },
+] as const;
+
+export const PREPARATION = [
+  { value: "over", label: "Over prepared (brought too much)" },
+  { value: "under", label: "Under prepared (didn't bring enough)" },
+  { value: "right", label: "Got it just right" },
+] as const;
+
+export const SOLD_OUT = [
+  { value: "1", label: "1st hour" },
+  { value: "2", label: "2nd hour" },
+  { value: "3", label: "3rd hour" },
+  { value: "4", label: "4th hour" },
+  { value: "no", label: "I didn't sell out" },
+] as const;
+
+// Old fee question (asked before Dec 22, 2026). Kept so earlier answers still show in admin and exports.
 export const FEES = [
   { value: "25-50", label: "Yes, $25–50." },
   { value: "50-100", label: "Yes, $50–100." },
@@ -71,6 +130,8 @@ export const FEES = [
 const text = (max = 3000) => z.string().trim().max(max).optional().default("");
 const required = (msg: string, max = 3000) => z.string().trim().min(1, msg).max(max);
 const rating = z.number().int().min(1).max(10).nullable().optional().default(null);
+const pick = <T extends readonly { value: string }[]>(list: T) =>
+  z.enum(list.map((v) => v.value) as [string, ...string[]]).nullable().optional().default(null);
 const dateIds = SURVEY_DATES.map((d) => d.id) as [string, ...string[]];
 
 export const surveySchema = z
@@ -92,14 +153,30 @@ export const surveySchema = z
     strategyIdeas: text(),
     locationBest: text(),
     locationChallenges: text(),
-    communication: text(),
-    marketing: text(),
+    communication: text(), // old free-text question, replaced by ratings
+    marketing: text(), // old free-text question, replaced by ratings
+    ratings: z.record(z.string(), z.number().int().min(1).max(10)).optional().default({}),
+    ratingsComments: text(),
     overallBest: required("Please answer this question"),
     overallChallenges: required("Please answer this question"),
     again: z.array(z.enum(AGAIN.map((v) => v.value) as [string, ...string[]])).optional().default([]),
     againOther: text(300),
     otherLocations: text(),
     fees: z.array(z.enum(FEES.map((v) => v.value) as [string, ...string[]])).optional().default([]),
+    feeCompare: pick(FEE_COMPARE),
+    feeSales: pick(FEE_SALES),
+    feeImportance: rating,
+    feeWilling: pick(FEE_WILLING),
+    valueRating: rating,
+    supportIdeas: text(),
+    pricePoint: pick(PRICE_POINT),
+    menuItems: text(60),
+    bestSeller: text(300),
+    foodiePass: pick(FOODIE_PASS),
+    preparation: pick(PREPARATION),
+    soldOut: z.array(z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default([]),
+    pricingComments: text(),
+    likelyAgain: rating,
     thoughts: required("Please answer this question"),
   })
   .superRefine((a, ctx) => {
@@ -114,6 +191,29 @@ export const surveySchema = z
   });
 
 export type SurveyAnswers = z.infer<typeof surveySchema>;
+
+// Answers saved before a question was added don't have it; fill in blanks so admin and exports can read them.
+export const NEW_ANSWER_DEFAULTS: Partial<SurveyAnswers> = {
+  ratings: {},
+  ratingsComments: "",
+  feeCompare: null,
+  feeSales: null,
+  feeImportance: null,
+  feeWilling: null,
+  valueRating: null,
+  supportIdeas: "",
+  pricePoint: null,
+  menuItems: "",
+  bestSeller: "",
+  foodiePass: null,
+  preparation: null,
+  soldOut: [],
+  pricingComments: "",
+  likelyAgain: null,
+  fees: [],
+  communication: "",
+  marketing: "",
+};
 
 export type SurveyResponse = {
   id: string;

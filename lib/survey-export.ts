@@ -1,9 +1,27 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import { AGAIN, DJS, FEES, MUSIC_SALES, STRATEGIES, SURVEY_DATES, VOLUME, type SurveyResponse } from "./survey";
+import {
+  AGAIN,
+  DJS,
+  FEE_COMPARE,
+  FEE_SALES,
+  FEE_WILLING,
+  FEES,
+  FOODIE_PASS,
+  MUSIC_SALES,
+  PREPARATION,
+  PRICE_POINT,
+  SOLD_OUT,
+  STRATEGIES,
+  SURVEY_DATES,
+  TAKEAWAY_RATINGS,
+  VOLUME,
+  type SurveyResponse,
+} from "./survey";
 
 // One row per response, one column per question, for the CSV and Excel downloads.
 const label = (list: readonly { value: string; label: string }[], v: string) => list.find((x) => x.value === v)?.label ?? v;
+const one = (list: readonly { value: string; label: string }[], v: string | null | undefined) => (v ? label(list, v) : "");
 const short = (l: string) => l.replace(/^\w+,\s*/, "");
 
 export function surveyColumns(): { header: string; value: (r: SurveyResponse) => string | number | null }[] {
@@ -27,13 +45,29 @@ export function surveyColumns(): { header: string; value: (r: SurveyResponse) =>
     { header: "Other ideas", value: (r) => r.answers.strategyIdeas },
     { header: "Location best", value: (r) => r.answers.locationBest },
     { header: "Location challenges", value: (r) => r.answers.locationChallenges },
-    { header: "Communication / organization", value: (r) => r.answers.communication },
-    { header: "Marketing / promotion", value: (r) => r.answers.marketing },
+    ...TAKEAWAY_RATINGS.map((t) => ({ header: `${t.label} (1-10)`, value: (r: SurveyResponse) => r.answers.ratings?.[t.key] ?? null })),
+    { header: "Ratings comments", value: (r) => r.answers.ratingsComments },
+    { header: "Communication / organization (old question)", value: (r) => r.answers.communication },
+    { header: "Marketing / promotion (old question)", value: (r) => r.answers.marketing },
     { header: "Overall best", value: (r) => r.answers.overallBest },
     { header: "Overall challenges", value: (r) => r.answers.overallChallenges },
+    { header: "Fees vs other markets", value: (r) => one(FEE_COMPARE, r.answers.feeCompare) },
+    { header: "Fees vs sales", value: (r) => one(FEE_SALES, r.answers.feeSales) },
+    { header: "Importance of fees (1-10)", value: (r) => r.answers.feeImportance ?? null },
+    { header: "Would happily pay", value: (r) => one(FEE_WILLING, r.answers.feeWilling) },
+    { header: "Value of HNM (1-10)", value: (r) => r.answers.valueRating ?? null },
+    { header: "Other ways to support vendors", value: (r) => r.answers.supportIdeas },
+    { header: "$8-$14 menu item", value: (r) => one(PRICE_POINT, r.answers.pricePoint) },
+    { header: "Menu items", value: (r) => r.answers.menuItems },
+    { header: "Best seller", value: (r) => r.answers.bestSeller },
+    { header: "$5 Foodie Pass", value: (r) => one(FOODIE_PASS, r.answers.foodiePass) },
+    { header: "Preparation", value: (r) => one(PREPARATION, r.answers.preparation) },
+    { header: "Sold out", value: (r) => (r.answers.soldOut ?? []).map((v) => label(SOLD_OUT, v)).join(", ") },
+    { header: "Pricing comments", value: (r) => r.answers.pricingComments },
+    { header: "Likely to return (1-10)", value: (r) => r.answers.likelyAgain ?? null },
     { header: "Participate again", value: (r) => [...r.answers.again.map((v) => label(AGAIN, v)), r.answers.againOther].filter(Boolean).join(" | ") },
     { header: "Other locations", value: (r) => r.answers.otherLocations },
-    { header: "Vendor fee willing", value: (r) => r.answers.fees.map((v) => label(FEES, v)).join(" | ") },
+    { header: "Vendor fee willing (old question)", value: (r) => (r.answers.fees ?? []).map((v) => label(FEES, v)).join(" | ") },
     { header: "Additional thoughts", value: (r) => r.answers.thoughts },
   ];
 }

@@ -1,7 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AGAIN, DJS, FEES, MUSIC_SALES, RANKS, STRATEGIES, SURVEY_DATES, TRANSACTIONS, VOLUME, type SurveyAnswers } from "@/lib/survey";
+import {
+  AGAIN,
+  DJS,
+  FEE_COMPARE,
+  FEE_SALES,
+  FEE_WILLING,
+  FOODIE_PASS,
+  MUSIC_SALES,
+  PREPARATION,
+  PRICE_POINT,
+  RANKS,
+  SOLD_OUT,
+  STRATEGIES,
+  SURVEY_DATES,
+  TAKEAWAY_RATINGS,
+  TRANSACTIONS,
+  VOLUME,
+  type SurveyAnswers,
+} from "@/lib/survey";
 
 type Answers = Omit<SurveyAnswers, "entertainment"> & { entertainment: number | null };
 
@@ -25,16 +43,33 @@ const EMPTY: Answers = {
   locationChallenges: "",
   communication: "",
   marketing: "",
+  ratings: {},
+  ratingsComments: "",
   overallBest: "",
   overallChallenges: "",
   again: [],
   againOther: "",
   otherLocations: "",
   fees: [],
+  feeCompare: null,
+  feeSales: null,
+  feeImportance: null,
+  feeWilling: null,
+  valueRating: null,
+  supportIdeas: "",
+  pricePoint: null,
+  menuItems: "",
+  bestSeller: "",
+  foodiePass: null,
+  preparation: null,
+  soldOut: [],
+  pricingComments: "",
+  likelyAgain: null,
   thoughts: "",
 };
 
-const STEPS = ["About you", "Sales", "Entertainment & music", "Location", "Takeaways"] as const;
+const STEPS = ["About you", "Sales", "Entertainment & music", "Location", "Takeaways", "Fees", "Pricing", "Looking ahead"] as const;
+const LAST = STEPS.length - 1;
 const short = (dateLabel: string) => dateLabel.replace(/^\w+,\s*/, ""); // "December 5"
 
 export function SurveyForm() {
@@ -58,7 +93,7 @@ export function SurveyForm() {
       return next;
     });
   };
-  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees", v: string) =>
+  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees" | "soldOut", v: string) =>
     set(k, (a[k] as string[]).includes(v) ? (a[k] as string[]).filter((x) => x !== v) : [...(a[k] as string[]), v]);
 
   const attended = SURVEY_DATES.filter((d) => a.dates.includes(d.id));
@@ -75,6 +110,8 @@ export function SurveyForm() {
     if (s === 4) {
       if (!a.overallBest.trim()) e.overallBest = "Please answer this question";
       if (!a.overallChallenges.trim()) e.overallChallenges = "Please answer this question";
+    }
+    if (s === LAST) {
       if ((a.again.includes("other-location") || a.againOther.trim()) && !a.otherLocations.trim())
         e.otherLocations = "Please tell us the location you have in mind";
       if (!a.thoughts.trim()) e.thoughts = "Please answer this question";
@@ -93,7 +130,7 @@ export function SurveyForm() {
   };
 
   const submit = async () => {
-    const e = check(4);
+    const e = { ...check(4), ...check(LAST) };
     setErrors(e);
     if (Object.keys(e).length > 0) return;
     setStatus("sending");
@@ -168,7 +205,7 @@ export function SurveyForm() {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (step < STEPS.length - 1) go(step + 1);
+          if (step < LAST) go(step + 1);
           else void submit();
         }}
         className="mt-6 space-y-5"
@@ -372,14 +409,30 @@ export function SurveyForm() {
               </p>
             </Card>
             <Card>
-              <Field label="COMMUNICATION / ORGANIZATION: What did you like about the communication and logistics shared with vendors prior to the event? What would you improve in future years?">
-                <TextArea value={a.communication} onChange={(v) => set("communication", v)} />
-              </Field>
-            </Card>
-            <Card>
-              <Field label="MARKETING / PROMOTION: What did you like about the marketing and promotion of vendors and the event? What would you improve in future years?">
-                <TextArea value={a.marketing} onChange={(v) => set("marketing", v)} />
-              </Field>
+              <Question label="How would you rate the following?" />
+              <div className="mt-4 space-y-5">
+                {TAKEAWAY_RATINGS.map((r) => (
+                  <div key={r.key}>
+                    <p className="text-sm font-semibold uppercase tracking-wide text-cream">{r.label}</p>
+                    <Scale
+                      value={a.ratings[r.key] ?? null}
+                      onChange={(v) => {
+                        const next = { ...a.ratings };
+                        if (v === null) delete next[r.key];
+                        else next[r.key] = v;
+                        set("ratings", next);
+                      }}
+                      low="Poor"
+                      high="Excellent"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6">
+                <Field label="Additional comments on organization, communication, execution or marketing & promotion (optional)">
+                  <TextArea value={a.ratingsComments} onChange={(v) => set("ratingsComments", v)} />
+                </Field>
+              </div>
             </Card>
             <Card>
               <Field label="OVERALL BEST THINGS: What did you like the best about vending at the Harlem Night Market at La Marqueta?" required error={errors.overallBest}>
@@ -390,6 +443,103 @@ export function SurveyForm() {
               <Field label="OVERALL CHALLENGES: What are your toughest challenges in vending at the Harlem Night Market at La Marqueta?" required error={errors.overallChallenges}>
                 <TextArea value={a.overallChallenges} onChange={(v) => set("overallChallenges", v)} />
               </Field>
+            </Card>
+          </>
+        )}
+
+        {step === 5 && (
+          <>
+            <Section title="Fees" />
+            <Card>
+              <Question label="How do our fees compare to other markets?" />
+              <Radios name="feeCompare" options={FEE_COMPARE} value={a.feeCompare} onChange={(v) => set("feeCompare", v)} />
+            </Card>
+            <Card>
+              <Question label="How do our fees correlate to your sales?" />
+              <Radios name="feeSales" options={FEE_SALES} value={a.feeSales} onChange={(v) => set("feeSales", v)} />
+            </Card>
+            <Card>
+              <Question label="How important are vendor fees in making a decision to participate in markets?" />
+              <Scale value={a.feeImportance} onChange={(v) => set("feeImportance", v)} low="Not important" high="Very important" />
+            </Card>
+            <Card>
+              <Question label="Based on your experience this season, how much would you happily pay to participate in the Harlem Night Market (per market date)?" />
+              <Radios name="feeWilling" options={FEE_WILLING} value={a.feeWilling} onChange={(v) => set("feeWilling", v)} columns />
+            </Card>
+            <Card>
+              <Question label="Based on your experience this season, how much value does the Harlem Night Market provide to you as a vendor?" />
+              <Scale value={a.valueRating} onChange={(v) => set("valueRating", v)} low="No value" high="A lot of value" />
+            </Card>
+            <Card>
+              <Field label="Are there any other things we could do that we're currently not doing to help support you as a vendor in our market?">
+                <TextArea value={a.supportIdeas} onChange={(v) => set("supportIdeas", v)} />
+              </Field>
+            </Card>
+          </>
+        )}
+
+        {step === 6 && (
+          <>
+            <Section title="Pricing" />
+            <Card>
+              <p className="text-sm leading-relaxed text-cream sm:text-base">
+                These questions are mostly for food vendors. If you don&rsquo;t sell food, answer what fits your products, or skip
+                ahead with Continue.
+              </p>
+            </Card>
+            <Card>
+              <Question label="What do you think about us setting a stricter $8–$14 price point for one menu item, so more people can afford to try more vendors?" />
+              <p className="mt-2 text-sm text-muted">
+                We are not asking you to sell an $18 dish for $8. We are asking that you have a smaller portioned dish that meets our
+                price point targets. You can even charge a higher price per portion than on an $18 dish.
+              </p>
+              <Radios name="pricePoint" options={PRICE_POINT} value={a.pricePoint} onChange={(v) => set("pricePoint", v)} />
+            </Card>
+            <Card>
+              <Field label="How many items did you have on your menu?">
+                <input inputMode="numeric" value={a.menuItems} onChange={(e) => set("menuItems", e.target.value)} maxLength={60} className="field-input max-w-xs" />
+              </Field>
+            </Card>
+            <Card>
+              <Field label="What was your best selling item?">
+                <input value={a.bestSeller} onChange={(e) => set("bestSeller", e.target.value)} maxLength={300} className="field-input" />
+              </Field>
+            </Card>
+            <Card>
+              <Question label="So more people can afford to try more vendors, we are exploring a $5 Foodie Pass. Would you be able to create an offering that fits within this price point as one of your menu items?" />
+              <p className="mt-2 text-sm text-muted">
+                As above, we are not asking you to sell an $18 dish for $5. We are asking that you have a smaller portioned dish that
+                meets our price point target.
+              </p>
+              <Radios name="foodiePass" options={FOODIE_PASS} value={a.foodiePass} onChange={(v) => set("foodiePass", v)} />
+            </Card>
+            <Card>
+              <Question label="In terms of preparation for this event, would you say you:" />
+              <Radios name="preparation" options={PREPARATION} value={a.preparation} onChange={(v) => set("preparation", v)} />
+            </Card>
+            <Card>
+              <Question label="Lots of vendors sell out during the market. If you sold out, when did you sell out?" />
+              <p className="mt-1 text-sm text-muted">Select all that apply, if it was different on different dates.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {SOLD_OUT.map((o) => (
+                  <Check key={o.value} label={o.label} checked={a.soldOut.includes(o.value)} onChange={() => toggle("soldOut", o.value)} />
+                ))}
+              </div>
+            </Card>
+            <Card>
+              <Field label="Any other comments about pricing? (optional)">
+                <TextArea value={a.pricingComments} onChange={(v) => set("pricingComments", v)} />
+              </Field>
+            </Card>
+          </>
+        )}
+
+        {step === 7 && (
+          <>
+            <Section title="Looking ahead" />
+            <Card>
+              <Question label="How likely are you to want to participate in the Harlem Night Market again?" />
+              <Scale value={a.likelyAgain} onChange={(v) => set("likelyAgain", v)} low="Not likely" high="Very likely" />
             </Card>
             <Card>
               <Question label="Would you like to participate in another Harlem Night Market event?" />
@@ -408,14 +558,6 @@ export function SurveyForm() {
               </Card>
             )}
             <Card>
-              <Question label="Uptown Grand Central and TBo Harlem work to keep this market free or at low cost to vendors. However, future funding is always uncertain. Should we be unable to raise funding for future events at this location or other locations, would you be willing to chip in a vendor fee? Please select all that apply." />
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {FEES.map((v) => (
-                  <Check key={v.value} label={v.label} checked={a.fees.includes(v.value)} onChange={() => toggle("fees", v.value)} />
-                ))}
-              </div>
-            </Card>
-            <Card>
               <Field label="Please share any additional thoughts." required error={errors.thoughts}>
                 <TextArea value={a.thoughts} onChange={(v) => set("thoughts", v)} />
               </Field>
@@ -433,7 +575,7 @@ export function SurveyForm() {
             </button>
           )}
           <button type="submit" disabled={status === "sending"} className="btn-primary">
-            {step < STEPS.length - 1 ? "Continue »" : status === "sending" ? "Sending..." : "Submit"}
+            {step < LAST ? "Continue »" : status === "sending" ? "Sending..." : "Submit"}
           </button>
           <span className="ml-auto text-xs text-muted">
             Step {step + 1} of {STEPS.length}
@@ -483,6 +625,36 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
       <input type="checkbox" checked={checked} onChange={onChange} />
       <span>{label}</span>
     </label>
+  );
+}
+
+function Radios({
+  name,
+  options,
+  value,
+  onChange,
+  columns,
+}: {
+  name: string;
+  options: readonly { value: string; label: string }[];
+  value: string | null;
+  onChange: (v: string | null) => void;
+  columns?: boolean;
+}) {
+  return (
+    <div className={`mt-3 grid gap-2 ${columns ? "sm:grid-cols-3" : ""}`}>
+      {options.map((o) => (
+        <label key={o.value} className="choice">
+          <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+      {value !== null && (
+        <button type="button" onClick={() => onChange(null)} className="justify-self-start text-xs text-muted underline">
+          Clear selection
+        </button>
+      )}
+    </div>
   );
 }
 

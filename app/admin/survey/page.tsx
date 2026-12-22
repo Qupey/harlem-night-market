@@ -5,7 +5,15 @@ import { siteUrl } from "@/lib/payments";
 import {
   AGAIN,
   DJS,
+  FEE_COMPARE,
+  FEE_SALES,
+  FEE_WILLING,
   FEES,
+  FOODIE_PASS,
+  PREPARATION,
+  PRICE_POINT,
+  SOLD_OUT,
+  TAKEAWAY_RATINGS,
   MUSIC_SALES,
   salesNumber,
   STRATEGIES,
@@ -113,6 +121,10 @@ function Summary({ rows }: { rows: SurveyResponse[] }) {
   const tally = (pick: (r: SurveyResponse) => string[], options: readonly { value: string; label: string }[]) =>
     options.map((o) => ({ label: o.label, count: rows.filter((r) => pick(r).includes(o.value)).length }));
   const tile = "rounded-xl border border-line bg-panel p-4";
+  const one = (pick: (r: SurveyResponse) => string | null | undefined, options: readonly { value: string; label: string }[]) =>
+    options.map((o) => ({ label: o.label, count: rows.filter((r) => pick(r) === o.value).length }));
+  const avgOf = (pick: (r: SurveyResponse) => number | null | undefined) =>
+    fmt(avg(rows.map(pick).filter((n): n is number => typeof n === "number")));
 
   return (
     <section className="mt-4 grid gap-4 md:grid-cols-2">
@@ -183,8 +195,43 @@ function Summary({ rows }: { rows: SurveyResponse[] }) {
       </div>
 
       <div className={tile}>
+        <h3 className="text-xs font-bold uppercase tracking-wide text-muted">Ratings (average, 1-10)</h3>
+        <ul className="mt-2 space-y-1 text-sm text-cream">
+          {[
+            ...TAKEAWAY_RATINGS.map((t) => ({ label: t.label, value: avgOf((r) => r.answers.ratings?.[t.key]) })),
+            { label: "Importance of fees", value: avgOf((r) => r.answers.feeImportance) },
+            { label: "Value of the HNM to vendors", value: avgOf((r) => r.answers.valueRating) },
+            { label: "Likely to participate again", value: avgOf((r) => r.answers.likelyAgain) },
+          ].map((i) => (
+            <li key={i.label} className="flex justify-between gap-4">
+              <span>{i.label}</span>
+              <span className="shrink-0 font-semibold text-gold">{i.value}</span>
+            </li>
+          ))}
+        </ul>
+        <Counts title="Would happily pay (per date)" items={one((r) => r.answers.feeWilling, FEE_WILLING)} />
+      </div>
+
+      <div className={tile}>
+        <Counts title="Fees vs other markets" items={one((r) => r.answers.feeCompare, FEE_COMPARE)} first />
+        <Counts title="Fees vs sales" items={one((r) => r.answers.feeSales, FEE_SALES)} />
+      </div>
+
+      <div className={tile}>
+        <Counts title="$8–$14 menu item" items={one((r) => r.answers.pricePoint, PRICE_POINT)} first />
+        <Counts title="$5 Foodie Pass" items={one((r) => r.answers.foodiePass, FOODIE_PASS)} />
+      </div>
+
+      <div className={tile}>
+        <Counts title="Preparation" items={one((r) => r.answers.preparation, PREPARATION)} first />
+        <Counts title="Sold out" items={tally((r) => r.answers.soldOut ?? [], SOLD_OUT)} />
+      </div>
+
+      <div className={tile}>
         <Counts title="Participate again" items={tally((r) => r.answers.again, AGAIN)} first />
-        <Counts title="Willing to pay a vendor fee" items={tally((r) => r.answers.fees, FEES)} />
+        {rows.some((r) => (r.answers.fees ?? []).length > 0) && (
+          <Counts title="Willing to pay a vendor fee (old question)" items={tally((r) => r.answers.fees ?? [], FEES)} />
+        )}
       </div>
     </section>
   );
