@@ -72,6 +72,11 @@ async function SurveyData() {
             </button>
           </form>
         </div>
+        <div className="mt-4">
+          <Link href="/admin/survey/send" className="btn-primary inline-block">
+            Email the survey to vendors
+          </Link>
+        </div>
         <p className="mt-4 text-sm text-cream">
           Survey link:{" "}
           <a href="/survey" target="_blank" rel="noreferrer" className="break-all font-semibold text-teal underline">

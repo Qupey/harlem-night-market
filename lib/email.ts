@@ -11,6 +11,7 @@ import {
   OVERDUE_AFTER_DAYS,
   payLink,
   REFUND_POLICY,
+  siteUrl,
   STANDARD_FEE_CENTS,
 } from "./payments";
 import type { StoredApplication } from "./store";
@@ -205,6 +206,24 @@ export function broadcastEmail(a: Pick<StoredApplication, "contactName" | "busin
     .filter(Boolean)
     .map((p) => ({ lines: p.split("\n") }));
   return compose(fill(subject), [`Hi ${a.contactName},`, ...paragraphs, signoff]);
+}
+
+// The vendor survey invitation from /admin/survey/send: the admin's message, then a button to /survey.
+// {business_name} is replaced with the vendor's business name.
+export function surveyEmail(a: Pick<StoredApplication, "contactName" | "businessName">, subject: string, body: string): Email {
+  const fill = (s: string) => s.replaceAll("{business_name}", a.businessName);
+  const paragraphs = fill(body)
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => ({ lines: p.split("\n") }));
+  return compose(fill(subject), [
+    `Hi ${a.contactName},`,
+    ...paragraphs,
+    { button: "Take the vendor survey", href: `${siteUrl()}/survey` },
+    signoff,
+  ]);
 }
 
 // Admin invites and password resets: a link to /admin/set-password, valid for 24 hours.
