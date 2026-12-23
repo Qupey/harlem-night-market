@@ -58,7 +58,7 @@ export const AGAIN = [
     label:
       "Yes, I'd be interested in the Uptown Shakespeare Pop Up Market at Marcus Garvey Park (July) that the Harlem Night Market produces in partnership with the Classical Theatre of Harlem.",
   },
-  { value: "ugc-plaza", label: "Yes, I'd be interested in exploring smaller pop-ups at Uptown Grand Central's community plaza at 124th Street & Park Avenue." },
+  { value: "ugc-plaza", label: "Yes, I'd be interested in exploring smaller pop-up opportunities in the community by Uptown Grand Central and/or TBo Harlem." },
   { value: "other-location", label: "Yes, and I have a suggestion for another location (please list it below)." },
   { value: "no", label: "No." },
 ] as const;
