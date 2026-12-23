@@ -28,6 +28,7 @@ export async function POST(request: Request) {
   const answers = parsed.data;
   // Only keep sales and music answers for the dates they were there.
   answers.sales = Object.fromEntries(Object.entries(answers.sales).filter(([d]) => answers.dates.includes(d)));
+  answers.soldOutByDate = Object.fromEntries(Object.entries(answers.soldOutByDate).filter(([d]) => answers.dates.includes(d)));
   // Food-only pricing questions are only shown to food vendors.
   if (!isFoodVendor(answers.vendorTypes)) {
     answers.pricePoint = null;

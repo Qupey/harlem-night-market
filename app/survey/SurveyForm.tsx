@@ -67,6 +67,7 @@ const EMPTY: Answers = {
   foodiePass: null,
   preparation: null,
   soldOut: [],
+  soldOutByDate: {},
   pricingComments: "",
   likelyAgain: null,
   thoughts: "",
@@ -97,7 +98,7 @@ export function SurveyForm() {
       return next;
     });
   };
-  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees" | "soldOut" | "vendorTypes", v: string) =>
+  const toggle = (k: "dates" | "transactions" | "volume" | "again" | "fees" | "vendorTypes", v: string) =>
     set(k, (a[k] as string[]).includes(v) ? (a[k] as string[]).filter((x) => x !== v) : [...(a[k] as string[]), v]);
 
   const food = isFoodVendor(a.vendorTypes);
@@ -535,11 +536,23 @@ export function SurveyForm() {
               </>
             )}
             <Card>
-              <Question label="Lots of vendors sell out during the market. If you sold out, when did you sell out?" />
-              <p className="mt-1 text-sm text-muted">Select all that apply, if it was different on different dates.</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {SOLD_OUT.map((o) => (
-                  <Check key={o.value} label={o.label} checked={a.soldOut.includes(o.value)} onChange={() => toggle("soldOut", o.value)} />
+              <Question label="Lots of vendors sell out during the market. If you sold out, when did you sell out at each market?" />
+              <div className="mt-4 space-y-4">
+                {attended.map((d) => (
+                  <fieldset key={d.id}>
+                    <legend className="text-sm font-semibold text-cream">{d.label}</legend>
+                    <Radios
+                      name={`soldout-${d.id}`}
+                      options={SOLD_OUT}
+                      value={a.soldOutByDate[d.id] ?? null}
+                      onChange={(v) => {
+                        const next = { ...a.soldOutByDate };
+                        if (v === null) delete next[d.id];
+                        else next[d.id] = v;
+                        set("soldOutByDate", next);
+                      }}
+                    />
+                  </fieldset>
                 ))}
               </div>
             </Card>

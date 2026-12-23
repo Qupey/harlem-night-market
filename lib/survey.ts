@@ -177,7 +177,8 @@ export const surveySchema = z
     bestSeller: text(300),
     foodiePass: pick(FOODIE_PASS),
     preparation: pick(PREPARATION),
-    soldOut: z.array(z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default([]),
+    soldOut: z.array(z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default([]), // old, before per-date
+    soldOutByDate: z.record(z.string(), z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default({}),
     pricingComments: text(),
     likelyAgain: rating,
     thoughts: required("Please answer this question"),
@@ -213,6 +214,7 @@ export const NEW_ANSWER_DEFAULTS: Partial<SurveyAnswers> = {
   foodiePass: null,
   preparation: null,
   soldOut: [],
+  soldOutByDate: {},
   pricingComments: "",
   likelyAgain: null,
   fees: [],

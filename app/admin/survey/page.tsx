@@ -224,7 +224,30 @@ function Summary({ rows }: { rows: SurveyResponse[] }) {
 
       <div className={tile}>
         <Counts title="Preparation" items={one((r) => r.answers.preparation, PREPARATION)} first />
-        <Counts title="Sold out" items={tally((r) => r.answers.soldOut ?? [], SOLD_OUT)} />
+        <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Sold out, by market</h3>
+        <table className="mt-2 w-full text-sm">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th className="py-1">Date</th>
+              {SOLD_OUT.map((o) => (
+                <th key={o.value}>{o.value === "no" ? "Didn't" : o.label.replace(" hour", "")}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {SURVEY_DATES.map((d) => (
+              <tr key={d.id} className="border-t border-line/60 text-cream">
+                <td className="py-1.5">{d.label.replace(/^\w+,\s*/, "")}</td>
+                {SOLD_OUT.map((o) => (
+                  <td key={o.value}>{rows.filter((r) => r.answers.soldOutByDate?.[d.id] === o.value).length}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.some((r) => (r.answers.soldOut ?? []).length > 0) && (
+          <Counts title="Sold out (old question, any date)" items={tally((r) => r.answers.soldOut ?? [], SOLD_OUT)} />
+        )}
       </div>
 
       <div className={tile}>
