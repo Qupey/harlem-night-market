@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import {
   AGAIN,
+  CUSTOMERS,
   DJS,
   FEE_COMPARE,
   FEE_SALES,
@@ -63,6 +64,7 @@ export function surveyColumns(): { header: string; value: (r: SurveyResponse) =>
     { header: "Best seller", value: (r) => r.answers.bestSeller },
     { header: "$5 Foodie Pass", value: (r) => one(FOODIE_PASS, r.answers.foodiePass) },
     { header: "Preparation", value: (r) => one(PREPARATION, r.answers.preparation) },
+    { header: "Brought food to serve (customers)", value: (r) => one(CUSTOMERS, r.answers.customersPrepared) },
     ...SURVEY_DATES.map((d) => ({ header: `Sold out ${short(d.label)}`, value: (r: SurveyResponse) => one(SOLD_OUT, r.answers.soldOutByDate?.[d.id]) })),
     { header: "Sold out (old question, any date)", value: (r) => (r.answers.soldOut ?? []).map((v) => label(SOLD_OUT, v)).join(", ") },
     { header: "Pricing comments", value: (r) => r.answers.pricingComments },

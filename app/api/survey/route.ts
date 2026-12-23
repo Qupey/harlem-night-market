@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     answers.menuItems = "";
     answers.foodiePass = null;
     answers.preparation = null;
+    answers.customersPrepared = null;
   }
 
   const email = answers.email.trim().toLowerCase();

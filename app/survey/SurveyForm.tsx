@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AGAIN,
+  CUSTOMERS,
   DJS,
   FEE_COMPARE,
   FEE_SALES,
@@ -66,6 +67,7 @@ const EMPTY: Answers = {
   bestSeller: "",
   foodiePass: null,
   preparation: null,
+  customersPrepared: null,
   soldOut: [],
   soldOutByDate: {},
   pricingComments: "",
@@ -532,6 +534,10 @@ export function SurveyForm() {
               <Card>
                 <Question label="In terms of preparation for this event, would you say you:" />
                 <Radios name="preparation" options={PREPARATION} value={a.preparation} onChange={(v) => set("preparation", v)} />
+              </Card>
+              <Card>
+                <Question label="Approximately how many customers did you bring food to serve?" />
+                <Radios name="customersPrepared" options={CUSTOMERS} value={a.customersPrepared} onChange={(v) => set("customersPrepared", v)} />
               </Card>
               </>
             )}

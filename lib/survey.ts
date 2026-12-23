@@ -111,6 +111,13 @@ export const PREPARATION = [
   { value: "right", label: "Got it just right" },
 ] as const;
 
+export const CUSTOMERS = [
+  { value: "50-100", label: "50–100" },
+  { value: "100-200", label: "100–200" },
+  { value: "200-300", label: "200–300" },
+  { value: "300+", label: "300+" },
+] as const;
+
 export const SOLD_OUT = [
   { value: "1", label: "1st hour" },
   { value: "2", label: "2nd hour" },
@@ -177,6 +184,7 @@ export const surveySchema = z
     bestSeller: text(300),
     foodiePass: pick(FOODIE_PASS),
     preparation: pick(PREPARATION),
+    customersPrepared: pick(CUSTOMERS),
     soldOut: z.array(z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default([]), // old, before per-date
     soldOutByDate: z.record(z.string(), z.enum(SOLD_OUT.map((v) => v.value) as [string, ...string[]])).optional().default({}),
     pricingComments: text(),
@@ -213,6 +221,7 @@ export const NEW_ANSWER_DEFAULTS: Partial<SurveyAnswers> = {
   bestSeller: "",
   foodiePass: null,
   preparation: null,
+  customersPrepared: null,
   soldOut: [],
   soldOutByDate: {},
   pricingComments: "",

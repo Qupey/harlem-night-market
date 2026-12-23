@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { siteUrl } from "@/lib/payments";
 import {
   AGAIN,
+  CUSTOMERS,
   DJS,
   FEE_COMPARE,
   FEE_SALES,
@@ -229,6 +230,7 @@ function Summary({ rows }: { rows: SurveyResponse[] }) {
 
       <div className={tile}>
         <Counts title="Preparation" items={one((r) => r.answers.preparation, PREPARATION)} first />
+        <Counts title="Brought food to serve (customers)" items={one((r) => r.answers.customersPrepared, CUSTOMERS)} />
         <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Sold out, by market</h3>
         <table className="mt-2 w-full text-sm">
           <thead className="text-left text-xs text-muted">
